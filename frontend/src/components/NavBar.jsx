@@ -10,9 +10,9 @@ export default function NavBar({ view, onNavigate, user, onLogout }) {
   return (
     <header className="navbar">
       <div className="navbar-inner">
-        <span className="wordmark">
+        <button className="wordmark" onClick={() => onNavigate("daily")}>
           Sudo<span className="wordmark-accent">Rank</span>
-        </span>
+        </button>
 
         <nav className="navbar-tabs">
           {TABS.map((tab) => (
