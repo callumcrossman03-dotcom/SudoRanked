@@ -25,6 +25,7 @@ export default function DailyPuzzle() {
   const [submitting, setSubmitting] = useState(false);
   const [startedAt, setStartedAt] = useState(null);
   const [liveElapsed, setLiveElapsed] = useState(null);
+  const [opening, setOpening] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,12 +60,18 @@ export default function DailyPuzzle() {
 
   async function handleStart() {
     setError(null);
+    // Open the curtains the instant the button is pressed rather than
+    // waiting on the network round-trip -- the reveal should feel
+    // immediate, and the server's own start-timestamp is still what
+    // actually governs scoring regardless of when the animation plays.
+    setOpening(true);
     try {
       const data = await api.startDailyPuzzle();
       setDaily(data);
       setStartedAt(parseUtc(data.started_at) || new Date());
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Couldn't start the puzzle.");
+      setOpening(false);
     }
   }
 
@@ -104,18 +111,37 @@ export default function DailyPuzzle() {
         </span>
       </div>
 
-      <SudokuBoard
-        givens={daily.grid}
-        value={grid}
-        onChange={(i, v) =>
-          setGrid((g) => {
-            const next = [...g];
-            next[i] = v;
-            return next;
-          })
-        }
-        locked={daily.attempt_status !== "in_progress"}
-      />
+      {(() => {
+        // Keep the puzzle's real numbers out of the DOM entirely until the
+        // player has actually pressed Start -- a CSS-only overlay would
+        // still leak the givens to view-source or a screen reader even
+        // while visually covered, so the real board only mounts once
+        // `revealed` is true (which also doubles as "should the curtains
+        // be open").
+        const revealed = opening || daily.attempt_status !== "not_started";
+        return (
+          <div className={"curtain-stage" + (revealed ? " open" : "")}>
+            {revealed ? (
+              <SudokuBoard
+                givens={daily.grid}
+                value={grid}
+                onChange={(i, v) =>
+                  setGrid((g) => {
+                    const next = [...g];
+                    next[i] = v;
+                    return next;
+                  })
+                }
+                locked={daily.attempt_status !== "in_progress"}
+              />
+            ) : (
+              <div className="sudoku-board curtain-placeholder" aria-hidden="true" />
+            )}
+            <div className="curtain-panel curtain-left" aria-hidden="true" />
+            <div className="curtain-panel curtain-right" aria-hidden="true" />
+          </div>
+        );
+      })()}
 
       {error && (
         <div className="error-banner" style={{ marginTop: "1.2rem" }}>
