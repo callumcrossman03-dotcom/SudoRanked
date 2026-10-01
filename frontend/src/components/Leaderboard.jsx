@@ -8,13 +8,32 @@ export default function Leaderboard() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    // Guard against a slower, now-stale request (e.g. the previous mode's
+    // fetch) resolving after this one and clobbering the right data with
+    // the wrong one -- easy to trigger by clicking Today/All-time quickly.
+    let ignore = false;
     setLoading(true);
     setError(null);
+    // Also clear old rows synchronously: without this, the table briefly
+    // re-renders the *previous* mode's rows under the *new* mode's column
+    // logic (e.g. an all-time row, which has no elapsed_seconds, rendered
+    // with the daily column that calls row.elapsed_seconds.toFixed(2)) --
+    // that throws and, with no error boundary, blanks the whole page.
+    setRows([]);
     const fetcher = mode === "daily" ? api.dailyLeaderboard : api.alltimeLeaderboard;
     fetcher()
-      .then(setRows)
-      .catch((err) => setError(err instanceof ApiError ? err.message : "Couldn't load the leaderboard."))
-      .finally(() => setLoading(false));
+      .then((data) => {
+        if (!ignore) setRows(data);
+      })
+      .catch((err) => {
+        if (!ignore) setError(err instanceof ApiError ? err.message : "Couldn't load the leaderboard.");
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
   }, [mode]);
 
   return (
