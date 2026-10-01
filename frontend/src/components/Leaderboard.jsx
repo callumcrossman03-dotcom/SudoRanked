@@ -14,12 +14,6 @@ export default function Leaderboard() {
     let ignore = false;
     setLoading(true);
     setError(null);
-    // Also clear old rows synchronously: without this, the table briefly
-    // re-renders the *previous* mode's rows under the *new* mode's column
-    // logic (e.g. an all-time row, which has no elapsed_seconds, rendered
-    // with the daily column that calls row.elapsed_seconds.toFixed(2)) --
-    // that throws and, with no error boundary, blanks the whole page.
-    setRows([]);
     const fetcher = mode === "daily" ? api.dailyLeaderboard : api.alltimeLeaderboard;
     fetcher()
       .then((data) => {
@@ -36,15 +30,29 @@ export default function Leaderboard() {
     };
   }, [mode]);
 
+  // Switching mode and clearing rows together, in the same event handler,
+  // lets React batch them into one re-render -- so the table never
+  // re-renders the *previous* mode's rows (a different shape) under the
+  // *new* mode's column logic. Clearing rows only in the effect above is
+  // too late: that effect runs *after* the mode-change render has already
+  // committed, and that render is the one that used to crash (e.g. an
+  // all-time row has no elapsed_seconds, but a mode of "daily" renders
+  // row.elapsed_seconds.toFixed(2), which throws on undefined -- and with
+  // no error boundary in the tree, React unmounts everything).
+  function switchMode(nextMode) {
+    setRows([]);
+    setMode(nextMode);
+  }
+
   return (
     <div>
       <h2>Leaderboard</h2>
 
       <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1.2rem" }}>
-        <button className={mode === "daily" ? "" : "secondary"} onClick={() => setMode("daily")}>
+        <button className={mode === "daily" ? "" : "secondary"} onClick={() => switchMode("daily")}>
           Today
         </button>
-        <button className={mode === "alltime" ? "" : "secondary"} onClick={() => setMode("alltime")}>
+        <button className={mode === "alltime" ? "" : "secondary"} onClick={() => switchMode("alltime")}>
           All-time
         </button>
       </div>
@@ -84,7 +92,7 @@ export default function Leaderboard() {
                 </td>
                 <td style={{ padding: "0.6em 0.4em", fontWeight: 600 }}>{row.username}</td>
                 <td className="mono" style={{ padding: "0.6em 0.4em", textAlign: "right" }}>
-                  {mode === "daily" ? `${row.elapsed_seconds.toFixed(2)}s` : row.days_played}
+                  {mode === "daily" ? `${row.elapsed_seconds?.toFixed(2) ?? "--"}s` : row.days_played}
                 </td>
                 <td className="mono" style={{ padding: "0.6em 0.4em", textAlign: "right" }}>
                   {mode === "daily" ? row.points : row.total_points}
