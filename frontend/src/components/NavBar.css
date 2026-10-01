@@ -27,8 +27,15 @@
   outline-offset: 3px;
 }
 
-.wordmark:hover {
-  opacity: 0.8;
+/* Specificity note: index.css's `button:hover:not(:disabled)` rule (a
+   dark navy background) otherwise beats a plain `.wordmark:hover` here,
+   since :not(:disabled) counts toward specificity -- hence the extra
+   `.navbar` qualifier, to win outright rather than rely on source order. */
+.navbar .wordmark:hover,
+.navbar .wordmark:focus,
+.navbar .wordmark:active {
+  background: none;
+  box-shadow: none;
 }
 
 .wordmark-accent {
