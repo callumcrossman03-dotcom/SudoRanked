@@ -77,25 +77,3 @@ They run against an isolated in-memory SQLite database (see
 actual *running* server (`python3 test_e2e.py` with the backend up) --
 useful for a quick sanity check of the full stack, but the pytest suite is
 the real regression coverage now.
-
-## What's working (Sprint 2 MVP)
-
-- Register / log in (hashed passwords, JWT session)
-- A single shared puzzle generated per calendar day, lazily on first request
-  (guaranteed to have exactly one solution -- see `app/sudoku.py`)
-- Start / submit a daily attempt, with the **server** stamping start and
-  submit times and computing elapsed time -- the client never reports its
-  own timing, so it can't be spoofed by editing the page
-- Daily leaderboard, ranked by solve time, with a simple points curve
-- All-time leaderboard, summing points across every day played
-- Unlimited practice mode (any difficulty, not tied to the leaderboard)
-
-## What's not built yet
-
-- Password reset / account recovery
-- Deployment config (this currently only runs locally)
-- Visual polish pass, mobile keyboard input refinements, accessibility audit
-- Difficulty selection for the *daily* puzzle (practice mode already
-  supports it; the daily is fixed at "medium" for now)
-
-See the Engineering Notebook for the fuller Sprint 2 write-up.
