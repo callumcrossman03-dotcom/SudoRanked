@@ -14,6 +14,13 @@ export function setToken(token) {
   }
 }
 
+// The app registers what to do when a saved login stops being accepted.
+let handleSessionExpired = () => {};
+
+export function onSessionExpired(handler) {
+  handleSessionExpired = handler;
+}
+
 class ApiError extends Error {
   constructor(message, status) {
     super(message);
@@ -37,11 +44,16 @@ async function request(path, { method = "GET", body, auth = false, form = false 
     if (token) headers["Authorization"] = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${BASE_URL}${path}`, {
-    method,
-    headers,
-    body: form ? body : body ? JSON.stringify(body) : undefined,
-  });
+  let res;
+  try {
+    res = await fetch(`${BASE_URL}${path}`, {
+      method,
+      headers,
+      body: form ? body : body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new ApiError("Can't reach the server. Check your connection and try again.", 0);
+  }
 
   let data = null;
   const text = await res.text();
@@ -54,6 +66,10 @@ async function request(path, { method = "GET", body, auth = false, form = false 
   }
 
   if (!res.ok) {
+    if (res.status === 401 && auth) {
+      setToken(null);
+      handleSessionExpired();
+    }
     throw new ApiError(errorMessage(data, res.status), res.status);
   }
 
