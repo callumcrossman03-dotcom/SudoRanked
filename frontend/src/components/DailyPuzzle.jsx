@@ -1,19 +1,13 @@
 import { useEffect, useState } from "react";
 import SudokuBoard from "./SudokuBoard";
 import { api, ApiError } from "../api";
+import { formatElapsed, formatPuzzleDate } from "../format";
 
 // Backend sends naive UTC timestamps (no trailing "Z"); make sure the
 // browser parses them as UTC rather than local time.
 function parseUtc(isoString) {
   if (!isoString) return null;
   return new Date(isoString.endsWith("Z") ? isoString : isoString + "Z");
-}
-
-function formatElapsed(totalSeconds) {
-  const s = Math.max(0, Math.floor(totalSeconds));
-  const m = Math.floor(s / 60);
-  const sec = s % 60;
-  return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
 }
 
 // In-progress entries are kept in this browser so switching tabs or refreshing
@@ -46,6 +40,7 @@ export default function DailyPuzzle({ userId }) {
   const [startedAt, setStartedAt] = useState(null);
   const [liveElapsed, setLiveElapsed] = useState(null);
   const [opening, setOpening] = useState(false);
+  const [standing, setStanding] = useState(null); // { today, current_streak }
 
   useEffect(() => {
     let cancelled = false;
@@ -82,6 +77,24 @@ export default function DailyPuzzle({ userId }) {
     const id = setInterval(update, 1000);
     return () => clearInterval(id);
   }, [daily, startedAt]);
+
+  // Once solved, show where the player stands without leaving the page.
+  const completed = daily?.attempt_status === "completed";
+  useEffect(() => {
+    if (!completed) return;
+    let ignore = false;
+    api
+      .myStats()
+      .then((data) => {
+        if (!ignore) setStanding(data);
+      })
+      .catch(() => {
+        // A nice-to-have: the solve is already recorded, so stay quiet.
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [completed]);
 
   async function handleStart() {
     setError(null);
@@ -124,7 +137,7 @@ export default function DailyPuzzle({ userId }) {
 
   return (
     <div>
-      <h2>{new Date(daily.puzzle_date + "T00:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</h2>
+      <h2>{formatPuzzleDate(daily.puzzle_date, { weekday: "long", month: "long", day: "numeric" })}</h2>
       <p className="hint">Everyone plays the same puzzle today. Fastest correct solve wins the day. A new puzzle arrives at midnight UTC.</p>
 
       <div style={{ display: "flex", justifyContent: "center", margin: "1rem 0 1.5rem" }}>
@@ -180,7 +193,9 @@ export default function DailyPuzzle({ userId }) {
 
       {daily.attempt_status === "completed" && (
         <p style={{ marginTop: "1.2rem", color: "var(--good)", fontWeight: 600 }}>
-          Solved in {formatElapsed(daily.elapsed_seconds)}. Check the leaderboard to see where you landed.
+          Solved in {formatElapsed(daily.elapsed_seconds)}.
+          {standing?.today &&
+            ` You're #${standing.today.rank} of ${standing.today.finishers} today (${standing.today.points} points). Streak: ${standing.current_streak} ${standing.current_streak === 1 ? "day" : "days"}.`}
         </p>
       )}
 

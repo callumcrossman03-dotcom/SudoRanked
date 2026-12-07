@@ -4,6 +4,7 @@ import AuthPanel from "./components/AuthPanel";
 import DailyPuzzle from "./components/DailyPuzzle";
 import Leaderboard from "./components/Leaderboard";
 import Practice from "./components/Practice";
+import Stats from "./components/Stats";
 import { api, getToken, setToken } from "./api";
 
 export default function App() {
@@ -55,6 +56,7 @@ export default function App() {
         {view === "daily" && (user ? <DailyPuzzle userId={user.id} /> : <AuthPanel onAuthenticated={handleAuthenticated} />)}
         {view === "practice" && <Practice />}
         {view === "leaderboard" && <Leaderboard />}
+        {view === "stats" && user && <Stats />}
       </main>
     </div>
   );

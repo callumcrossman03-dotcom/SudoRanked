@@ -4,6 +4,7 @@ const TABS = [
   { id: "daily", label: "Daily" },
   { id: "practice", label: "Practice" },
   { id: "leaderboard", label: "Leaderboard" },
+  { id: "stats", label: "My stats" },
 ];
 
 export default function NavBar({ view, onNavigate, user, onLogout }) {

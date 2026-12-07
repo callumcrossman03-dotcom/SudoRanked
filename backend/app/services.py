@@ -65,3 +65,69 @@ def rank_daily_attempts(db: Session, daily_puzzle_id: int):
         rank = idx + 1
         results.append((rank, attempt, points_for_rank(rank)))
     return results
+
+
+def streaks(solved_dates, today: datetime.date):
+    """
+    Return (current, longest) runs of consecutive solved days. The current
+    streak stays alive through today if yesterday was solved, since today's
+    puzzle can still be finished.
+    """
+    longest = run = 0
+    previous = None
+    for day in sorted(set(solved_dates)):
+        consecutive = previous is not None and day - previous == datetime.timedelta(days=1)
+        run = run + 1 if consecutive else 1
+        longest = max(longest, run)
+        previous = day
+    alive = previous is not None and (today - previous).days <= 1
+    return (run if alive else 0), longest
+
+
+def user_stats(db: Session, user_id: int, today: datetime.date) -> dict:
+    """
+    One player's solve history and totals. Ranks and points are recomputed
+    from attempts (same as the leaderboards) so the two can't disagree.
+    """
+    solved = (
+        db.query(models.DailyAttempt)
+        .join(models.DailyPuzzle)
+        .filter(
+            models.DailyAttempt.user_id == user_id,
+            models.DailyAttempt.is_correct.is_(True),
+            models.DailyAttempt.elapsed_seconds.isnot(None),
+        )
+        .order_by(models.DailyPuzzle.puzzle_date.desc())
+        .all()
+    )
+
+    history = []
+    today_result = None
+    for attempt in solved:
+        ranked = rank_daily_attempts(db, attempt.daily_puzzle_id)
+        rank, points = next((r, p) for r, a, p in ranked if a.id == attempt.id)
+        puzzle_date = attempt.daily_puzzle.puzzle_date
+        history.append(
+            {
+                "puzzle_date": puzzle_date,
+                "elapsed_seconds": round(attempt.elapsed_seconds, 2),
+                "rank": rank,
+                "finishers": len(ranked),
+                "points": points,
+            }
+        )
+        if puzzle_date == today:
+            today_result = history[-1]
+
+    times = [entry["elapsed_seconds"] for entry in history]
+    current_streak, longest_streak = streaks([e["puzzle_date"] for e in history], today)
+    return {
+        "days_played": len(history),
+        "total_points": sum(entry["points"] for entry in history),
+        "best_seconds": min(times) if times else None,
+        "average_seconds": round(sum(times) / len(times), 2) if times else None,
+        "current_streak": current_streak,
+        "longest_streak": longest_streak,
+        "today": today_result,
+        "history": history,
+    }

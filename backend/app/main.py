@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import models
 from .database import engine
-from .routers import auth_router, leaderboard, practice, puzzles
+from .routers import auth_router, leaderboard, practice, puzzles, stats
 
 models.Base.metadata.create_all(bind=engine)
 
@@ -23,6 +23,7 @@ app.include_router(auth_router.router)
 app.include_router(puzzles.router)
 app.include_router(leaderboard.router)
 app.include_router(practice.router)
+app.include_router(stats.router)
 
 
 @app.get("/api/health")

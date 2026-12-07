@@ -75,6 +75,8 @@ export const api = {
   dailyLeaderboard: () => request("/api/leaderboard/daily"),
   alltimeLeaderboard: () => request("/api/leaderboard/alltime"),
 
+  myStats: () => request("/api/stats/me", { auth: true }),
+
   newPractice: (difficulty) => request(`/api/practice/new?difficulty=${difficulty}`, { method: "POST" }),
   checkPractice: (id, grid) =>
     request(`/api/practice/${id}/check`, { method: "POST", body: { grid } }),

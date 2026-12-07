@@ -78,3 +78,24 @@ class AllTimeLeaderboardEntry(BaseModel):
     username: str
     total_points: int
     days_played: int
+
+
+# ---- Personal stats ----
+
+class SolveRecord(BaseModel):
+    puzzle_date: datetime.date
+    elapsed_seconds: float
+    rank: int
+    finishers: int
+    points: int
+
+
+class StatsOut(BaseModel):
+    days_played: int
+    total_points: int
+    best_seconds: Optional[float] = None
+    average_seconds: Optional[float] = None
+    current_streak: int
+    longest_streak: int
+    today: Optional[SolveRecord] = None
+    history: List[SolveRecord]
