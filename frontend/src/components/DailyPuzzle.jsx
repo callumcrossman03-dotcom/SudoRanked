@@ -16,7 +16,27 @@ function formatElapsed(totalSeconds) {
   return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
 }
 
-export default function DailyPuzzle() {
+// In-progress entries are kept in this browser so switching tabs or refreshing
+// doesn't wipe them while the server's clock keeps running.
+function progressKey(userId, puzzleDate) {
+  return `sudorank_progress:${userId}:${puzzleDate}`;
+}
+
+function restoreGrid(userId, data) {
+  if (!data.grid) return null;
+  try {
+    const saved = JSON.parse(localStorage.getItem(progressKey(userId, data.puzzle_date)));
+    // Only trust a save that matches this puzzle's givens.
+    if (Array.isArray(saved) && saved.length === 81 && data.grid.every((g, i) => g === 0 || saved[i] === g)) {
+      return saved;
+    }
+  } catch {
+    // Unreadable save: fall back to the blank puzzle.
+  }
+  return [...data.grid];
+}
+
+export default function DailyPuzzle({ userId }) {
   const [daily, setDaily] = useState(null);
   const [grid, setGrid] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -34,7 +54,7 @@ export default function DailyPuzzle() {
       .then((data) => {
         if (cancelled) return;
         setDaily(data);
-        setGrid(data.grid ? [...data.grid] : null);
+        setGrid(restoreGrid(userId, data));
         setStartedAt(parseUtc(data.started_at));
       })
       .catch((err) => setError(err instanceof ApiError ? err.message : "Couldn't load today's puzzle."))
@@ -42,7 +62,12 @@ export default function DailyPuzzle() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [userId]);
+
+  useEffect(() => {
+    if (!daily || !grid) return;
+    localStorage.setItem(progressKey(userId, daily.puzzle_date), JSON.stringify(grid));
+  }, [userId, daily, grid]);
 
   // Drives the visible clock while a puzzle is in progress. This is purely
   // cosmetic feedback for the player -- the server independently stamps and
@@ -68,7 +93,7 @@ export default function DailyPuzzle() {
     try {
       const data = await api.startDailyPuzzle();
       setDaily(data);
-      setGrid([...data.grid]);
+      setGrid(restoreGrid(userId, data));
       setStartedAt(parseUtc(data.started_at) || new Date());
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Couldn't start the puzzle.");

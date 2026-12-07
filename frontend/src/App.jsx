@@ -52,7 +52,7 @@ export default function App() {
       <NavBar view={view} onNavigate={handleNavigate} user={user} onLogout={handleLogout} />
       <main className="app-main">
         {view === "auth" && <AuthPanel onAuthenticated={handleAuthenticated} />}
-        {view === "daily" && (user ? <DailyPuzzle /> : <AuthPanel onAuthenticated={handleAuthenticated} />)}
+        {view === "daily" && (user ? <DailyPuzzle userId={user.id} /> : <AuthPanel onAuthenticated={handleAuthenticated} />)}
         {view === "practice" && <Practice />}
         {view === "leaderboard" && <Leaderboard />}
       </main>
