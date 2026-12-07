@@ -41,8 +41,23 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect username or password",
         )
-    token = auth.create_access_token(subject=user.username)
+    token = auth.create_access_token(user)
     return schemas.Token(access_token=token)
+
+
+@router.post("/password", response_model=schemas.Token)
+def change_password(
+    payload: schemas.PasswordChange,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_user),
+):
+    """Change the password and return a fresh token; all older tokens stop working."""
+    if not auth.verify_password(payload.current_password, current_user.hashed_password):
+        # Not a 401: the login itself is fine, only this one field is wrong.
+        raise HTTPException(status_code=400, detail="Your current password is incorrect")
+    current_user.hashed_password = auth.hash_password(payload.new_password)
+    db.commit()
+    return schemas.Token(access_token=auth.create_access_token(current_user))
 
 
 @router.get("/me", response_model=schemas.UserOut)

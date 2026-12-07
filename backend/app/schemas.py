@@ -25,6 +25,11 @@ class UserCreate(BaseModel):
     password: NewPassword
 
 
+class PasswordChange(BaseModel):
+    current_password: str
+    new_password: NewPassword
+
+
 class UserOut(BaseModel):
     id: int
     username: str

@@ -88,6 +88,12 @@ export const api = {
     }),
 
   me: () => request("/api/auth/me", { auth: true }),
+  changePassword: (currentPassword, newPassword) =>
+    request("/api/auth/password", {
+      method: "POST",
+      auth: true,
+      body: { current_password: currentPassword, new_password: newPassword },
+    }),
 
   getDailyPuzzle: () => request("/api/puzzle/daily", { auth: true }),
   startDailyPuzzle: () => request("/api/puzzle/daily/start", { method: "POST", auth: true }),

@@ -1,4 +1,5 @@
 import datetime
+import hashlib
 import logging
 import os
 
@@ -37,11 +38,16 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     return bcrypt.checkpw(secret, hashed_password.encode("utf-8"))
 
 
-def create_access_token(subject: str) -> str:
+def _password_stamp(user: models.User) -> str:
+    """Changes whenever the password does, so older logins stop working."""
+    return hashlib.sha256(user.hashed_password.encode("utf-8")).hexdigest()[:16]
+
+
+def create_access_token(user: models.User) -> str:
     expire = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(
         minutes=ACCESS_TOKEN_EXPIRE_MINUTES
     )
-    payload = {"sub": subject, "exp": expire}
+    payload = {"sub": user.username, "pwd": _password_stamp(user), "exp": expire}
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
@@ -62,6 +68,6 @@ def get_current_user(
         raise credentials_exception
 
     user = db.query(models.User).filter(models.User.username == username).first()
-    if user is None:
+    if user is None or payload.get("pwd") != _password_stamp(user):
         raise credentials_exception
     return user

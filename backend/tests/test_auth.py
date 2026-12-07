@@ -84,3 +84,40 @@ def test_surrounding_spaces_are_ignored_at_login(client):
     assert _register(client, "  maya  ").json()["username"] == "maya"
     resp = client.post("/api/auth/login", data={"username": " maya ", "password": "hunter22"})
     assert resp.status_code == 200
+
+
+def _change(client, headers, current, new):
+    body = {"current_password": current, "new_password": new}
+    return client.post("/api/auth/password", json=body, headers=headers)
+
+
+def _login(client, password):
+    return client.post("/api/auth/login", data={"username": "alice", "password": password})
+
+
+def test_changing_password_swaps_which_one_works(client, register_user):
+    old_headers = register_user("alice", "hunter22")
+    resp = _change(client, old_headers, "hunter22", "correct-horse")
+    assert resp.status_code == 200
+
+    assert _login(client, "hunter22").status_code == 401
+    assert _login(client, "correct-horse").status_code == 200
+
+    # The session that changed it carries on; every older one is signed out.
+    new_headers = {"Authorization": f"Bearer {resp.json()['access_token']}"}
+    assert client.get("/api/auth/me", headers=new_headers).status_code == 200
+    assert client.get("/api/auth/me", headers=old_headers).status_code == 401
+
+
+@pytest.mark.parametrize(
+    "current, new, status",
+    [("wrong-password", "correct-horse", 400), ("hunter22", "123", 422), ("hunter22", "x" * 73, 422)],
+)
+def test_rejected_password_changes_leave_the_old_one(client, register_user, current, new, status):
+    headers = register_user("alice", "hunter22")
+    assert _change(client, headers, current, new).status_code == status
+    assert _login(client, "hunter22").status_code == 200
+
+
+def test_changing_password_requires_login(client):
+    assert _change(client, {}, "a", "correct-horse").status_code == 401

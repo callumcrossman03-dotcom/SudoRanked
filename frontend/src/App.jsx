@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import NavBar from "./components/NavBar";
+import Account from "./components/Account";
 import AuthPanel from "./components/AuthPanel";
 import DailyPuzzle from "./components/DailyPuzzle";
 import Leaderboard from "./components/Leaderboard";
@@ -10,9 +11,10 @@ import { api, getToken, onSessionExpired, setToken } from "./api";
 // Every page needs a logged-in user; logged-out visitors see the login form.
 const PAGES = {
   daily: (user) => <DailyPuzzle userId={user.id} />,
-  practice: () => <Practice />,
+  practice: (user) => <Practice userId={user.id} />,
   leaderboard: () => <Leaderboard />,
   stats: () => <Stats />,
+  account: (user) => <Account username={user.username} />,
 };
 
 export default function App() {

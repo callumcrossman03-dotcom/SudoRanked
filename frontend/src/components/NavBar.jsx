@@ -30,7 +30,13 @@ export default function NavBar({ view, onNavigate, user, onLogout }) {
         <div className="navbar-auth">
           {user ? (
             <>
-              <span className="hint">{user.username}</span>
+              <button
+                className={"tab" + (view === "account" ? " active" : "")}
+                onClick={() => onNavigate("account")}
+                title="Account settings"
+              >
+                {user.username}
+              </button>
               <button className="secondary" onClick={onLogout}>
                 Log out
               </button>
