@@ -83,4 +83,8 @@
     width: 100%;
     justify-content: space-between;
   }
+  .tab {
+    white-space: nowrap;
+    padding: 0.5em 0.4em;
+  }
 }
