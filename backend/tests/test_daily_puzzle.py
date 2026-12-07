@@ -7,9 +7,20 @@ def test_daily_puzzle_is_shared_across_users(client, register_user):
     alice = register_user("alice")
     bob = register_user("bob")
 
-    alice_grid = client.get("/api/puzzle/daily", headers=alice).json()["grid"]
-    bob_grid = client.get("/api/puzzle/daily", headers=bob).json()["grid"]
+    alice_grid = client.post("/api/puzzle/daily/start", headers=alice).json()["grid"]
+    bob_grid = client.post("/api/puzzle/daily/start", headers=bob).json()["grid"]
+    assert len(alice_grid) == 81
     assert alice_grid == bob_grid
+
+
+def test_grid_is_withheld_until_the_player_starts(client, register_user):
+    headers = register_user("alice")
+
+    assert client.get("/api/puzzle/daily", headers=headers).json()["grid"] is None
+
+    started = client.post("/api/puzzle/daily/start", headers=headers).json()
+    resumed = client.get("/api/puzzle/daily", headers=headers).json()
+    assert resumed["grid"] == started["grid"]
 
 
 def test_daily_puzzle_requires_auth(client):
@@ -45,8 +56,7 @@ def test_submit_before_start_is_rejected(client, register_user):
 
 def test_submit_wrong_solution_is_marked_incorrect(client, register_user):
     headers = register_user("alice")
-    daily = client.get("/api/puzzle/daily", headers=headers).json()
-    client.post("/api/puzzle/daily/start", headers=headers)
+    daily = client.post("/api/puzzle/daily/start", headers=headers).json()
 
     solved = sudoku.solve(daily["grid"])
     wrong = list(solved)
@@ -61,8 +71,7 @@ def test_submit_wrong_solution_is_marked_incorrect(client, register_user):
 
 def test_submit_correct_solution_records_server_timed_elapsed(client, register_user):
     headers = register_user("alice")
-    daily = client.get("/api/puzzle/daily", headers=headers).json()
-    client.post("/api/puzzle/daily/start", headers=headers)
+    daily = client.post("/api/puzzle/daily/start", headers=headers).json()
     solved = sudoku.solve(daily["grid"])
 
     time.sleep(0.05)
@@ -80,8 +89,7 @@ def test_submit_correct_solution_records_server_timed_elapsed(client, register_u
 
 def test_resubmitting_after_completion_short_circuits(client, register_user):
     headers = register_user("alice")
-    daily = client.get("/api/puzzle/daily", headers=headers).json()
-    client.post("/api/puzzle/daily/start", headers=headers)
+    daily = client.post("/api/puzzle/daily/start", headers=headers).json()
     solved = sudoku.solve(daily["grid"])
 
     first = client.post("/api/puzzle/daily/submit", json={"grid": solved}, headers=headers).json()
@@ -107,8 +115,7 @@ def test_client_reported_timing_is_never_trusted(client, register_user):
     recorded elapsed time, since only the server's own clock is used.
     """
     headers = register_user("alice")
-    daily = client.get("/api/puzzle/daily", headers=headers).json()
-    client.post("/api/puzzle/daily/start", headers=headers)
+    daily = client.post("/api/puzzle/daily/start", headers=headers).json()
     solved = sudoku.solve(daily["grid"])
 
     resp = client.post(

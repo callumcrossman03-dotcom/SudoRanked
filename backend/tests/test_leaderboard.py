@@ -11,8 +11,8 @@ def test_points_for_rank_curve():
     assert services.points_for_rank(50) == 10  # floors at 10, never negative
 
 
-def _solve_and_finish(client, headers, daily_grid, delay=0.0):
-    client.post("/api/puzzle/daily/start", headers=headers)
+def _solve_and_finish(client, headers, delay=0.0):
+    daily_grid = client.post("/api/puzzle/daily/start", headers=headers).json()["grid"]
     if delay:
         time.sleep(delay)
     solved = sudoku.solve(daily_grid)
@@ -29,11 +29,9 @@ def test_daily_leaderboard_ranks_by_speed(client, register_user):
     alice = register_user("alice")
     bob = register_user("bob")
 
-    daily_grid = client.get("/api/puzzle/daily", headers=alice).json()["grid"]
-
     # Alice takes longer than Bob.
-    _solve_and_finish(client, alice, daily_grid, delay=0.1)
-    _solve_and_finish(client, bob, daily_grid, delay=0.0)
+    _solve_and_finish(client, alice, delay=0.1)
+    _solve_and_finish(client, bob, delay=0.0)
 
     board = client.get("/api/leaderboard/daily").json()
     assert [entry["username"] for entry in board] == ["bob", "alice"]
@@ -46,10 +44,8 @@ def test_daily_leaderboard_ranks_by_speed(client, register_user):
 def test_daily_leaderboard_excludes_incorrect_and_unfinished_attempts(client, register_user):
     alice = register_user("alice")
     bob = register_user("bob")
-    daily = client.get("/api/puzzle/daily", headers=alice).json()
-
     # Alice solves correctly.
-    _solve_and_finish(client, alice, daily["grid"])
+    _solve_and_finish(client, alice)
 
     # Bob starts but never submits.
     client.post("/api/puzzle/daily/start", headers=bob)
@@ -61,10 +57,8 @@ def test_daily_leaderboard_excludes_incorrect_and_unfinished_attempts(client, re
 def test_alltime_leaderboard_sums_points_and_days_played(client, register_user):
     alice = register_user("alice")
     bob = register_user("bob")
-    daily_grid = client.get("/api/puzzle/daily", headers=alice).json()["grid"]
-
-    _solve_and_finish(client, bob, daily_grid, delay=0.0)
-    _solve_and_finish(client, alice, daily_grid, delay=0.1)
+    _solve_and_finish(client, bob, delay=0.0)
+    _solve_and_finish(client, alice, delay=0.1)
 
     board = client.get("/api/leaderboard/alltime").json()
     assert board[0]["username"] == "bob"

@@ -34,7 +34,7 @@ GridType = List[int]  # length-81 list, 0 = blank
 class DailyPuzzleOut(BaseModel):
     puzzle_date: datetime.date
     difficulty: str
-    grid: GridType
+    grid: Optional[GridType] = None  # withheld until the player's clock is running
     attempt_status: str  # "not_started" | "in_progress" | "completed"
     elapsed_seconds: Optional[float] = None
     started_at: Optional[datetime.datetime] = None  # for resuming the client-side timer display

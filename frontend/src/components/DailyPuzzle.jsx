@@ -34,7 +34,7 @@ export default function DailyPuzzle() {
       .then((data) => {
         if (cancelled) return;
         setDaily(data);
-        setGrid([...data.grid]);
+        setGrid(data.grid ? [...data.grid] : null);
         setStartedAt(parseUtc(data.started_at));
       })
       .catch((err) => setError(err instanceof ApiError ? err.message : "Couldn't load today's puzzle."))
@@ -68,6 +68,7 @@ export default function DailyPuzzle() {
     try {
       const data = await api.startDailyPuzzle();
       setDaily(data);
+      setGrid([...data.grid]);
       setStartedAt(parseUtc(data.started_at) || new Date());
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Couldn't start the puzzle.");
@@ -112,16 +113,13 @@ export default function DailyPuzzle() {
       </div>
 
       {(() => {
-        // Keep the puzzle's real numbers out of the DOM entirely until the
-        // player has actually pressed Start -- a CSS-only overlay would
-        // still leak the givens to view-source or a screen reader even
-        // while visually covered, so the real board only mounts once
-        // `revealed` is true (which also doubles as "should the curtains
-        // be open").
+        // The server doesn't send the numbers until the clock has started, so
+        // there is nothing behind the closed curtain to peek at. The curtain
+        // opens on click; the board mounts as soon as /start responds.
         const revealed = opening || daily.attempt_status !== "not_started";
         return (
           <div className={"curtain-stage" + (revealed ? " open" : "")}>
-            {revealed ? (
+            {daily.grid && grid ? (
               <SudokuBoard
                 givens={daily.grid}
                 value={grid}

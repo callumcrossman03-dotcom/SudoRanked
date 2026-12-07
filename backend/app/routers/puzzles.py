@@ -20,7 +20,6 @@ def get_daily_puzzle(
     current_user: models.User = Depends(auth.get_current_user),
 ):
     daily = services.get_or_create_daily_puzzle(db, _today())
-    grid = json.loads(daily.puzzle_json)
 
     attempt = (
         db.query(models.DailyAttempt)
@@ -44,7 +43,9 @@ def get_daily_puzzle(
     return schemas.DailyPuzzleOut(
         puzzle_date=daily.puzzle_date,
         difficulty=daily.difficulty,
-        grid=grid,
+        # Sending the grid before /start would let someone solve it off the
+        # clock by reading the network response.
+        grid=json.loads(daily.puzzle_json) if attempt else None,
         attempt_status=status_str,
         elapsed_seconds=elapsed,
         started_at=attempt.started_at if attempt else None,
