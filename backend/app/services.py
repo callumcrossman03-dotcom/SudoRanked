@@ -139,12 +139,20 @@ def alltime_standings(db: Session) -> list:
             totals[attempt.user.username] += points
             days_played[attempt.user.username] += 1
 
-    # Equal points are listed alphabetically so the order is stable.
+    # Equal points share a rank (1, 1, 3), listed alphabetically.
     ordered = sorted(totals, key=lambda name: (-totals[name], name))
-    return [
-        {"rank": rank, "username": name, "total_points": totals[name], "days_played": days_played[name]}
-        for rank, name in enumerate(ordered, start=1)
-    ]
+    standings = []
+    for position, name in enumerate(ordered, start=1):
+        tied = standings and standings[-1]["total_points"] == totals[name]
+        standings.append(
+            {
+                "rank": standings[-1]["rank"] if tied else position,
+                "username": name,
+                "total_points": totals[name],
+                "days_played": days_played[name],
+            }
+        )
+    return standings
 
 
 def streaks(solved_dates, today: datetime.date):

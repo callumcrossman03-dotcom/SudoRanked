@@ -1,3 +1,4 @@
+import datetime
 import time
 
 from app import services, sudoku
@@ -66,3 +67,15 @@ def test_alltime_leaderboard_sums_points_and_days_played(client, register_user):
     assert board[0]["days_played"] == 1
     assert board[1]["username"] == "alice"
     assert board[1]["total_points"] == 90
+
+
+def test_equal_alltime_points_share_a_rank(client, register_user, monkeypatch):
+    # ann, bea and cal each win one day; dee comes second once.
+    players = {name: register_user(name) for name in ["ann", "bea", "cal", "dee"]}
+    for day, names in [(1, ["cal", "dee"]), (2, ["bea"]), (3, ["ann"])]:
+        monkeypatch.setattr(services, "utc_today", lambda d=day: datetime.date(2030, 1, d))
+        for name in names:
+            _solve_and_finish(client, players[name], delay=0.3 if name == "dee" else 0.0)
+
+    board = client.get("/api/leaderboard/alltime").json()
+    assert [(row["rank"], row["username"]) for row in board] == [(1, "ann"), (1, "bea"), (1, "cal"), (4, "dee")]

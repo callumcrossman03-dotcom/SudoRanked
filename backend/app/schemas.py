@@ -1,7 +1,7 @@
 import datetime
 from typing import Annotated, List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
 # bcrypt only accepts this many bytes. Bytes, not characters: accented letters
 # and emoji take more than one each.
@@ -10,16 +10,19 @@ MAX_PASSWORD_BYTES = 72
 
 # ---- Auth ----
 
-class UserCreate(BaseModel):
-    username: str = Field(min_length=3, max_length=32)
-    password: str = Field(min_length=6)
+def _fits_bcrypt(password: str) -> str:
+    if len(password.encode("utf-8")) > MAX_PASSWORD_BYTES:
+        raise ValueError("Password is too long. Accented letters and emoji count as more than one.")
+    return password
 
-    @field_validator("password")
-    @classmethod
-    def fits_bcrypt(cls, password: str) -> str:
-        if len(password.encode("utf-8")) > MAX_PASSWORD_BYTES:
-            raise ValueError("Password is too long. Accented letters and emoji count as more than one.")
-        return password
+
+Username = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=32)]
+NewPassword = Annotated[str, Field(min_length=6), AfterValidator(_fits_bcrypt)]
+
+
+class UserCreate(BaseModel):
+    username: Username
+    password: NewPassword
 
 
 class UserOut(BaseModel):
