@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .. import auth, models, schemas
@@ -10,16 +11,17 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 @router.post("/register", response_model=schemas.UserOut, status_code=status.HTTP_201_CREATED)
 def register(payload: schemas.UserCreate, db: Session = Depends(get_db)):
-    existing = db.query(models.User).filter(models.User.username == payload.username).first()
-    if existing:
-        raise HTTPException(status_code=400, detail="Username already taken")
-
     user = models.User(
         username=payload.username,
         hashed_password=auth.hash_password(payload.password),
     )
     db.add(user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # The unique constraint is the one check that two sign-ups can't race past.
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Username already taken")
     db.refresh(user)
     return user
 

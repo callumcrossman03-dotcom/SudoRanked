@@ -105,7 +105,7 @@ def test_submit_rejects_wrong_length_grid(client, register_user):
     headers = register_user("alice")
     client.post("/api/puzzle/daily/start", headers=headers)
     resp = client.post("/api/puzzle/daily/submit", json={"grid": [1, 2, 3]}, headers=headers)
-    assert resp.status_code == 400
+    assert resp.status_code == 422
 
 
 def test_client_reported_timing_is_never_trusted(client, register_user):

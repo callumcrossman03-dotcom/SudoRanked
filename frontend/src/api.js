@@ -21,6 +21,13 @@ class ApiError extends Error {
   }
 }
 
+// The server sends either a sentence, or a list of validation problems.
+function errorMessage(data, status) {
+  const detail = data?.detail;
+  if (Array.isArray(detail)) return detail.map((d) => d.msg.replace(/^Value error, /, "")).join(" ");
+  return detail || `Request failed (${status})`;
+}
+
 async function request(path, { method = "GET", body, auth = false, form = false } = {}) {
   const headers = {};
   if (body && !form) headers["Content-Type"] = "application/json";
@@ -47,8 +54,7 @@ async function request(path, { method = "GET", body, auth = false, form = false 
   }
 
   if (!res.ok) {
-    const message = (data && data.detail) || `Request failed (${res.status})`;
-    throw new ApiError(typeof message === "string" ? message : JSON.stringify(message), res.status);
+    throw new ApiError(errorMessage(data, res.status), res.status);
   }
 
   return data;

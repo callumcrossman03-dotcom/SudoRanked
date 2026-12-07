@@ -1,6 +1,7 @@
 import datetime
 import json
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from . import models, sudoku
@@ -11,31 +12,57 @@ def utc_today() -> datetime.date:
     return datetime.datetime.now(datetime.timezone.utc).date()
 
 
-def get_or_create_daily_puzzle(db: Session, for_date: datetime.date) -> models.DailyPuzzle:
+def get_or_create(db: Session, find, build):
     """
-    Lazy generation: look up today's puzzle; if it doesn't exist yet
-    (i.e. nobody has requested it today), generate one and store it so every
-    subsequent player that day gets the exact same puzzle.
-    """
-    existing = (
-        db.query(models.DailyPuzzle)
-        .filter(models.DailyPuzzle.puzzle_date == for_date)
-        .first()
-    )
-    if existing:
-        return existing
+    Return find(), inserting build() first if there is nothing to find.
 
-    puzzle, solution = sudoku.generate_puzzle("medium")
-    row = models.DailyPuzzle(
-        puzzle_date=for_date,
-        puzzle_json=json.dumps(puzzle),
-        solution_json=json.dumps(solution),
-        difficulty="medium",
-    )
+    Safe when two requests race: the database's unique constraint rejects the
+    second insert, and that request reads the first one's row instead.
+    """
+    row = find()
+    if row:
+        return row
+    row = build()
     db.add(row)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        return find()
     db.refresh(row)
     return row
+
+
+def get_or_create_daily_puzzle(db: Session, for_date: datetime.date) -> models.DailyPuzzle:
+    """
+    Lazy generation: the first request for a date generates and stores its
+    puzzle, and everyone after that gets the same one.
+    """
+
+    def find():
+        return db.query(models.DailyPuzzle).filter(models.DailyPuzzle.puzzle_date == for_date).first()
+
+    def build():
+        puzzle, solution = sudoku.generate_puzzle("medium")
+        return models.DailyPuzzle(
+            puzzle_date=for_date,
+            puzzle_json=json.dumps(puzzle),
+            solution_json=json.dumps(solution),
+            difficulty="medium",
+        )
+
+    return get_or_create(db, find, build)
+
+
+def find_attempt(db: Session, user_id: int, daily_puzzle_id: int):
+    return (
+        db.query(models.DailyAttempt)
+        .filter(
+            models.DailyAttempt.user_id == user_id,
+            models.DailyAttempt.daily_puzzle_id == daily_puzzle_id,
+        )
+        .first()
+    )
 
 
 # Simple, transparent scoring curve for the MVP: 1st place gets 100 points,

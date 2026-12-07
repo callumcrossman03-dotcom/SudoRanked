@@ -17,14 +17,7 @@ def get_daily_puzzle(
 ):
     daily = services.get_or_create_daily_puzzle(db, services.utc_today())
 
-    attempt = (
-        db.query(models.DailyAttempt)
-        .filter(
-            models.DailyAttempt.user_id == current_user.id,
-            models.DailyAttempt.daily_puzzle_id == daily.id,
-        )
-        .first()
-    )
+    attempt = services.find_attempt(db, current_user.id, daily.id)
 
     if attempt is None:
         status_str = "not_started"
@@ -55,29 +48,19 @@ def start_daily_puzzle(
 ):
     daily = services.get_or_create_daily_puzzle(db, services.utc_today())
 
-    attempt = (
-        db.query(models.DailyAttempt)
-        .filter(
-            models.DailyAttempt.user_id == current_user.id,
-            models.DailyAttempt.daily_puzzle_id == daily.id,
-        )
-        .first()
-    )
-
-    if attempt is None:
-        # Server stamps the start time -- the client never supplies this.
-        attempt = models.DailyAttempt(
+    # The server stamps the start time. Calling /start again returns the same
+    # attempt, so refreshing the page can't reset the clock.
+    attempt = services.get_or_create(
+        db,
+        lambda: services.find_attempt(db, current_user.id, daily.id),
+        lambda: models.DailyAttempt(
             user_id=current_user.id,
             daily_puzzle_id=daily.id,
-            started_at=datetime.datetime.utcnow(),
-        )
-        db.add(attempt)
-        db.commit()
-        db.refresh(attempt)
-    elif attempt.is_correct:
+            started_at=models.utcnow(),
+        ),
+    )
+    if attempt.is_correct:
         raise HTTPException(status_code=400, detail="You already completed today's puzzle")
-    # If already started but not finished, just fall through and return
-    # current state (idempotent -- refreshing the page shouldn't reset the clock).
 
     grid = json.loads(daily.puzzle_json)
     return schemas.DailyPuzzleOut(
@@ -104,14 +87,7 @@ def submit_daily_puzzle(
             detail="That puzzle's day has ended. Refresh the page to play today's puzzle.",
         )
 
-    attempt = (
-        db.query(models.DailyAttempt)
-        .filter(
-            models.DailyAttempt.user_id == current_user.id,
-            models.DailyAttempt.daily_puzzle_id == daily.id,
-        )
-        .first()
-    )
+    attempt = services.find_attempt(db, current_user.id, daily.id)
     if attempt is None or attempt.started_at is None:
         raise HTTPException(
             status_code=400, detail="You must start today's puzzle before submitting"
@@ -122,9 +98,6 @@ def submit_daily_puzzle(
             elapsed_seconds=attempt.elapsed_seconds,
             message="Already completed today's puzzle.",
         )
-
-    if len(payload.grid) != 81:
-        raise HTTPException(status_code=400, detail="Grid must contain 81 cells")
 
     solution = json.loads(daily.solution_json)
     is_correct = sudoku.matches_solution(payload.grid, solution)

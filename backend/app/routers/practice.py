@@ -35,9 +35,6 @@ def check_practice_puzzle(
     if not row:
         raise HTTPException(status_code=404, detail="Practice puzzle not found")
 
-    if len(payload.grid) != 81:
-        raise HTTPException(status_code=400, detail="Grid must contain 81 cells")
-
     solution = json.loads(row.solution_json)
     incorrect = [i for i in range(81) if payload.grid[i] != solution[i]]
 

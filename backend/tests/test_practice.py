@@ -60,4 +60,4 @@ def test_check_practice_puzzle_missing_id_returns_404(client):
 def test_check_practice_puzzle_rejects_wrong_length_grid(client):
     puzzle = client.post("/api/practice/new").json()
     resp = client.post(f"/api/practice/{puzzle['id']}/check", json={"grid": [1, 2, 3]})
-    assert resp.status_code == 400
+    assert resp.status_code == 422

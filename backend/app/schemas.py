@@ -1,15 +1,25 @@
 import datetime
-from typing import List, Optional
+from typing import Annotated, List, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+# bcrypt only accepts this many bytes. Bytes, not characters: accented letters
+# and emoji take more than one each.
+MAX_PASSWORD_BYTES = 72
 
 
 # ---- Auth ----
 
 class UserCreate(BaseModel):
     username: str = Field(min_length=3, max_length=32)
-    # bcrypt has a hard 72-byte limit on the input secret.
-    password: str = Field(min_length=6, max_length=72)
+    password: str = Field(min_length=6)
+
+    @field_validator("password")
+    @classmethod
+    def fits_bcrypt(cls, password: str) -> str:
+        if len(password.encode("utf-8")) > MAX_PASSWORD_BYTES:
+            raise ValueError("Password is too long. Accented letters and emoji count as more than one.")
+        return password
 
 
 class UserOut(BaseModel):
@@ -40,8 +50,11 @@ class DailyPuzzleOut(BaseModel):
     started_at: Optional[datetime.datetime] = None  # for resuming the client-side timer display
 
 
+Cell = Annotated[int, Field(ge=0, le=9)]
+
+
 class SubmitGrid(BaseModel):
-    grid: GridType
+    grid: List[Cell] = Field(min_length=81, max_length=81)
     # Which day's puzzle this answers, so a solve that straddles the UTC reset
     # gets a clear message. Unused by practice mode.
     puzzle_date: Optional[datetime.date] = None

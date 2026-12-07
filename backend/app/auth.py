@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from . import models
 from .database import get_db
+from .schemas import MAX_PASSWORD_BYTES
 
 # NOTE for future sprints: move this to an environment variable / secrets file
 # before any real deployment. Fine as a hardcoded dev value for the MVP.
@@ -29,7 +30,10 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
+    secret = plain_password.encode("utf-8")
+    if len(secret) > MAX_PASSWORD_BYTES:
+        return False  # no stored password can be this long, and bcrypt would raise
+    return bcrypt.checkpw(secret, hashed_password.encode("utf-8"))
 
 
 def create_access_token(subject: str) -> str:
