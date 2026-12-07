@@ -1,8 +1,10 @@
 import datetime
 import json
+from collections import defaultdict
+from typing import NamedTuple
 
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from . import models, sudoku
 
@@ -72,26 +74,77 @@ def points_for_rank(rank: int) -> int:
     return max(10, 100 - (rank - 1) * 10)
 
 
-def rank_daily_attempts(db: Session, daily_puzzle_id: int):
-    """
-    Return correct attempts for a given daily puzzle, ordered by elapsed
-    time ascending (fastest first), each annotated with rank + points.
-    """
-    attempts = (
-        db.query(models.DailyAttempt)
-        .filter(
-            models.DailyAttempt.daily_puzzle_id == daily_puzzle_id,
-            models.DailyAttempt.is_correct.is_(True),
-            models.DailyAttempt.elapsed_seconds.isnot(None),
-        )
-        .order_by(models.DailyAttempt.elapsed_seconds.asc())
-        .all()
+class RankedAttempt(NamedTuple):
+    rank: int
+    attempt: models.DailyAttempt
+    points: int
+
+
+def _is_solved():
+    return (
+        models.DailyAttempt.is_correct.is_(True),
+        models.DailyAttempt.elapsed_seconds.isnot(None),
     )
-    results = []
-    for idx, attempt in enumerate(attempts):
-        rank = idx + 1
-        results.append((rank, attempt, points_for_rank(rank)))
-    return results
+
+
+def ranked_boards(db: Session, daily_puzzle_ids=None):
+    """
+    Solved attempts grouped by puzzle, fastest first:
+    {daily_puzzle_id: [RankedAttempt, ...]}.
+
+    Every leaderboard and stats figure comes from here, so they can't disagree.
+    It is a single query no matter how many days are involved.
+    """
+    query = (
+        db.query(models.DailyAttempt)
+        .options(joinedload(models.DailyAttempt.user), joinedload(models.DailyAttempt.daily_puzzle))
+        .filter(*_is_solved())
+        .order_by(models.DailyAttempt.elapsed_seconds.asc())
+    )
+    if daily_puzzle_ids is not None:
+        query = query.filter(models.DailyAttempt.daily_puzzle_id.in_(daily_puzzle_ids))
+
+    boards = defaultdict(list)
+    for attempt in query:
+        board = boards[attempt.daily_puzzle_id]
+        rank = len(board) + 1
+        board.append(RankedAttempt(rank, attempt, points_for_rank(rank)))
+    return boards
+
+
+def daily_standings(db: Session, for_date: datetime.date) -> list:
+    puzzle = db.query(models.DailyPuzzle).filter(models.DailyPuzzle.puzzle_date == for_date).first()
+    if not puzzle:
+        return []
+    return [
+        {
+            "rank": rank,
+            "username": attempt.user.username,
+            "elapsed_seconds": round(attempt.elapsed_seconds, 2),
+            "points": points,
+        }
+        for rank, attempt, points in ranked_boards(db, [puzzle.id])[puzzle.id]
+    ]
+
+
+def alltime_standings(db: Session) -> list:
+    """
+    Total points across every day. Recomputed on request rather than stored,
+    so totals can't drift out of sync with the underlying attempts.
+    """
+    totals = defaultdict(int)
+    days_played = defaultdict(int)
+    for board in ranked_boards(db).values():
+        for _, attempt, points in board:
+            totals[attempt.user.username] += points
+            days_played[attempt.user.username] += 1
+
+    # Equal points are listed alphabetically so the order is stable.
+    ordered = sorted(totals, key=lambda name: (-totals[name], name))
+    return [
+        {"rank": rank, "username": name, "total_points": totals[name], "days_played": days_played[name]}
+        for rank, name in enumerate(ordered, start=1)
+    ]
 
 
 def streaks(solved_dates, today: datetime.date):
@@ -112,42 +165,26 @@ def streaks(solved_dates, today: datetime.date):
 
 
 def user_stats(db: Session, user_id: int, today: datetime.date) -> dict:
-    """
-    One player's solve history and totals. Ranks and points are recomputed
-    from attempts (same as the leaderboards) so the two can't disagree.
-    """
-    solved = (
-        db.query(models.DailyAttempt)
-        .join(models.DailyPuzzle)
-        .filter(
-            models.DailyAttempt.user_id == user_id,
-            models.DailyAttempt.is_correct.is_(True),
-            models.DailyAttempt.elapsed_seconds.isnot(None),
-        )
-        .order_by(models.DailyPuzzle.puzzle_date.desc())
-        .all()
+    """One player's solve history and totals."""
+    solved_puzzle_ids = db.query(models.DailyAttempt.daily_puzzle_id).filter(
+        models.DailyAttempt.user_id == user_id, *_is_solved()
     )
-
     history = []
-    today_result = None
-    for attempt in solved:
-        ranked = rank_daily_attempts(db, attempt.daily_puzzle_id)
-        rank, points = next((r, p) for r, a, p in ranked if a.id == attempt.id)
-        puzzle_date = attempt.daily_puzzle.puzzle_date
+    for board in ranked_boards(db, solved_puzzle_ids).values():
+        mine = next(entry for entry in board if entry.attempt.user_id == user_id)
         history.append(
             {
-                "puzzle_date": puzzle_date,
-                "elapsed_seconds": round(attempt.elapsed_seconds, 2),
-                "rank": rank,
-                "finishers": len(ranked),
-                "points": points,
+                "puzzle_date": mine.attempt.daily_puzzle.puzzle_date,
+                "elapsed_seconds": round(mine.attempt.elapsed_seconds, 2),
+                "rank": mine.rank,
+                "finishers": len(board),
+                "points": mine.points,
             }
         )
-        if puzzle_date == today:
-            today_result = history[-1]
+    history.sort(key=lambda entry: entry["puzzle_date"], reverse=True)
 
     times = [entry["elapsed_seconds"] for entry in history]
-    current_streak, longest_streak = streaks([e["puzzle_date"] for e in history], today)
+    current_streak, longest_streak = streaks([entry["puzzle_date"] for entry in history], today)
     return {
         "days_played": len(history),
         "total_points": sum(entry["points"] for entry in history),
@@ -155,6 +192,6 @@ def user_stats(db: Session, user_id: int, today: datetime.date) -> dict:
         "average_seconds": round(sum(times) / len(times), 2) if times else None,
         "current_streak": current_streak,
         "longest_streak": longest_streak,
-        "today": today_result,
+        "today": next((entry for entry in history if entry["puzzle_date"] == today), None),
         "history": history,
     }

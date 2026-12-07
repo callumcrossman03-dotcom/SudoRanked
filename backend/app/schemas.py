@@ -1,7 +1,7 @@
 import datetime
-from typing import Annotated, List, Optional
+from typing import Annotated, List, Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 # bcrypt only accepts this many bytes. Bytes, not characters: accented letters
 # and emoji take more than one each.
@@ -27,8 +27,7 @@ class UserOut(BaseModel):
     username: str
     created_at: datetime.datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class Token(BaseModel):
@@ -45,7 +44,7 @@ class DailyPuzzleOut(BaseModel):
     puzzle_date: datetime.date
     difficulty: str
     grid: Optional[GridType] = None  # withheld until the player's clock is running
-    attempt_status: str  # "not_started" | "in_progress" | "completed"
+    attempt_status: Literal["not_started", "in_progress", "completed"]
     elapsed_seconds: Optional[float] = None
     started_at: Optional[datetime.datetime] = None  # for resuming the client-side timer display
 

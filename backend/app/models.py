@@ -17,7 +17,8 @@ from .database import Base
 
 
 def utcnow():
-    return datetime.datetime.utcnow()
+    """Current UTC time without tzinfo, which is how these columns are stored."""
+    return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
 
 
 class User(Base):

@@ -1,4 +1,5 @@
 import datetime
+import logging
 import os
 
 import bcrypt
@@ -11,9 +12,12 @@ from . import models
 from .database import get_db
 from .schemas import MAX_PASSWORD_BYTES
 
-# NOTE for future sprints: move this to an environment variable / secrets file
-# before any real deployment. Fine as a hardcoded dev value for the MVP.
-SECRET_KEY = os.environ.get("SUDORANK_SECRET_KEY", "dev-secret-change-me")
+# Signs session tokens. The fallback is only for running on your own computer:
+# anyone who knows it can forge a login, so set SUDORANK_SECRET_KEY to deploy.
+SECRET_KEY = os.environ.get("SUDORANK_SECRET_KEY")
+if not SECRET_KEY:
+    logging.getLogger("uvicorn.error").warning("SUDORANK_SECRET_KEY is not set; using the development key.")
+    SECRET_KEY = "dev-secret-change-me"
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24  # 1 day
 
@@ -37,7 +41,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 
 def create_access_token(subject: str) -> str:
-    expire = datetime.datetime.utcnow() + datetime.timedelta(
+    expire = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(
         minutes=ACCESS_TOKEN_EXPIRE_MINUTES
     )
     payload = {"sub": subject, "exp": expire}

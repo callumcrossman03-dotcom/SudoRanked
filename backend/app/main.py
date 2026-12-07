@@ -1,3 +1,5 @@
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -9,11 +11,15 @@ models.Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="SudoRank API", version="0.1.0")
 
-# Vite's default dev server ports. Loosen/tighten this once the frontend
-# has a real deployed origin.
+# Which web pages may call this API. Defaults to Vite's dev server; set
+# SUDORANK_ALLOWED_ORIGINS (comma-separated) when the frontend is hosted.
+ALLOWED_ORIGINS = os.environ.get(
+    "SUDORANK_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+).split(",")
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
