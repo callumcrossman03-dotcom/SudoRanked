@@ -23,10 +23,7 @@ ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24  # 1 day
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 
-# Using the bcrypt library directly rather than passlib's CryptContext:
-# passlib 1.7.4's one-time bcrypt self-test is incompatible with bcrypt>=4.1
-# (it trips bcrypt's stricter 72-byte secret check) and raises on import-time
-# use. Calling bcrypt directly avoids that broken code path entirely.
+# bcrypt is called directly: passlib 1.7.4 does not work with bcrypt >= 4.1.
 
 
 def hash_password(password: str) -> str:

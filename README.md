@@ -27,7 +27,6 @@ sudorank/
         practice.py                    /api/practice/*  (unlimited unranked puzzles)
         stats.py                         /api/stats/me  (history, streaks, today's rank)
     tests/                     pytest suite (auth, daily puzzle, leaderboard, practice, sudoku)
-    test_e2e.py               manual end-to-end smoke test (see below)
     requirements.txt
     requirements-dev.txt      requirements.txt + pytest/httpx for testing
   frontend/                FastAPI's counterpart: React 19 + Vite
@@ -71,13 +70,20 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-47 tests cover auth, the daily-puzzle start/submit/timing flow, leaderboard
-ranking and points, personal stats and streaks, practice mode, and the sudoku
-generator/solver directly.
-They run against an isolated in-memory SQLite database (see
-`backend/tests/conftest.py`), not the real `sudorank.db`.
+The tests cover auth, the daily-puzzle start/submit/timing flow, leaderboard
+ranking and points, personal stats and streaks, practice mode, input
+validation, and the sudoku generator/solver. They run against an isolated
+in-memory SQLite database (see `backend/tests/conftest.py`), not your real
+`sudorank.db`.
 
-`test_e2e.py` still exists separately as a manual smoke test against an
-actual *running* server (`python3 test_e2e.py` with the backend up) --
-useful for a quick sanity check of the full stack, but the pytest suite is
-the real regression coverage now.
+## Configuration
+
+Nothing needs setting to run on your own computer. To host it, set:
+
+| Variable | Purpose |
+|---|---|
+| `SUDORANK_SECRET_KEY` | Signs logins. Use a long random value. |
+| `SUDORANK_ALLOWED_ORIGINS` | Comma-separated web addresses allowed to call the API. |
+| `SUDORANK_DATABASE_URL` | Database location (defaults to `sqlite:///./sudorank.db`). |
+| `VITE_API_BASE_URL` | Set when building the frontend: where the API lives. |
+
