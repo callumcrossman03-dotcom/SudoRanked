@@ -22,20 +22,3 @@
   font-size: 1.4rem;
   font-weight: 600;
 }
-
-.history-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.history-table th,
-.history-table td {
-  padding: 0.6em 0.4em;
-  border-bottom: 1px solid var(--rule);
-  text-align: right;
-}
-
-.history-table th:first-child,
-.history-table td:first-child {
-  text-align: left;
-}

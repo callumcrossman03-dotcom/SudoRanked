@@ -53,24 +53,24 @@ export default function Stats() {
       {stats.history.length === 0 ? (
         <p className="hint">No solves yet. Finish today's puzzle to start a streak.</p>
       ) : (
-        <table className="history-table">
+        <table className="data-table">
           <thead>
             <tr>
               <th>Date</th>
-              <th>Time</th>
-              <th>Rank</th>
-              <th>Points</th>
+              <th className="number">Time</th>
+              <th className="number">Rank</th>
+              <th className="number">Points</th>
             </tr>
           </thead>
           <tbody>
             {stats.history.map((entry) => (
               <tr key={entry.puzzle_date}>
                 <td>{formatPuzzleDate(entry.puzzle_date, { month: "short", day: "numeric", year: "numeric" })}</td>
-                <td className="mono">{formatElapsed(entry.elapsed_seconds)}</td>
-                <td className="mono">
+                <td className="mono number">{formatElapsed(entry.elapsed_seconds)}</td>
+                <td className="mono number">
                   {entry.rank} of {entry.finishers}
                 </td>
-                <td className="mono">{entry.points}</td>
+                <td className="mono number">{entry.points}</td>
               </tr>
             ))}
           </tbody>

@@ -9,3 +9,9 @@ export function formatElapsed(totalSeconds) {
 export function formatPuzzleDate(isoDate, options) {
   return new Date(isoDate + "T00:00:00").toLocaleDateString(undefined, options);
 }
+
+// The backend sends UTC timestamps without a trailing "Z"; add it so the
+// browser doesn't read them as local time.
+export function parseUtc(isoString) {
+  return new Date(isoString.endsWith("Z") ? isoString : isoString + "Z");
+}

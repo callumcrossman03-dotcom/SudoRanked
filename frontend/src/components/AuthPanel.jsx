@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api, setToken, ApiError } from "../api";
+import "./AuthPanel.css";
 
 export default function AuthPanel({ onAuthenticated }) {
   const [mode, setMode] = useState("login"); // "login" | "register"
@@ -38,9 +39,9 @@ export default function AuthPanel({ onAuthenticated }) {
 
       {error && <div className="error-banner">{error}</div>}
 
-      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "0.8rem", maxWidth: 320 }}>
+      <form onSubmit={handleSubmit} className="auth-form">
         <label>
-          <div className="hint" style={{ marginBottom: "0.3em" }}>
+          <div className="hint field-label">
             Username
           </div>
           <input
@@ -50,12 +51,11 @@ export default function AuthPanel({ onAuthenticated }) {
             minLength={3}
             maxLength={32}
             autoComplete="username"
-            style={{ width: "100%" }}
           />
         </label>
 
         <label>
-          <div className="hint" style={{ marginBottom: "0.3em" }}>
+          <div className="hint field-label">
             Password
           </div>
           <input
@@ -66,7 +66,6 @@ export default function AuthPanel({ onAuthenticated }) {
             minLength={6}
             maxLength={72}
             autoComplete={mode === "login" ? "current-password" : "new-password"}
-            style={{ width: "100%" }}
           />
         </label>
 
@@ -75,11 +74,10 @@ export default function AuthPanel({ onAuthenticated }) {
         </button>
       </form>
 
-      <p className="hint" style={{ marginTop: "1rem" }}>
+      <p className="hint auth-switch">
         {mode === "login" ? "New here? " : "Already have an account? "}
         <button
-          className="secondary"
-          style={{ padding: "0.2em 0.5em", fontSize: "0.9rem" }}
+          className="secondary small"
           onClick={() => {
             setMode(mode === "login" ? "register" : "login");
             setError(null);

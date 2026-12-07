@@ -190,3 +190,7 @@ input {
 .data-table .number {
   text-align: right;
 }
+
+.data-table tr.leader td:first-child {
+  box-shadow: inset 3px 0 0 var(--gold-strong);
+}

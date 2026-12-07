@@ -1,0 +1,23 @@
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  max-width: 320px;
+}
+
+.auth-form input {
+  width: 100%;
+}
+
+.field-label {
+  margin-bottom: 0.3em;
+}
+
+.auth-switch {
+  margin-top: 1rem;
+}
+
+.auth-switch button.small {
+  padding: 0.2em 0.5em;
+  font-size: 0.9rem;
+}

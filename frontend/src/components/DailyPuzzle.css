@@ -1,0 +1,15 @@
+.daily-timer {
+  margin: 1rem 0 1.5rem;
+  text-align: center;
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+
+.daily-message {
+  margin-top: 1.2rem;
+}
+
+.board-hint {
+  margin: 0.8rem auto 0;
+  text-align: center;
+}
