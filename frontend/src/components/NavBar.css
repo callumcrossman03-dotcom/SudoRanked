@@ -9,7 +9,7 @@
   padding: 1.1rem 1.5rem;
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+  gap: 1rem;
 }
 
 .wordmark {
@@ -55,6 +55,18 @@
   font-weight: 600;
   padding: 0.5em 0.8em;
   border-radius: 3px;
+  white-space: nowrap;
+}
+
+.navbar-auth button {
+  white-space: nowrap;
+}
+
+/* A long username is shortened rather than squeezing the tabs. */
+.navbar-auth .account-tab {
+  max-width: 8.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tab:hover {
@@ -73,7 +85,7 @@
   gap: 0.75rem;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 760px) {
   .navbar-inner {
     flex-wrap: wrap;
     gap: 0.75rem;
@@ -84,7 +96,6 @@
     justify-content: space-between;
   }
   .tab {
-    white-space: nowrap;
     padding: 0.5em 0.4em;
   }
 }

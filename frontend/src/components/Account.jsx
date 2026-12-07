@@ -41,7 +41,7 @@ export default function Account({ username }) {
       <p className="hint">Signed in as {username}. Change your password here.</p>
 
       {outcome && !outcome.ok && <div className="error-banner">{outcome.text}</div>}
-      {outcome?.ok && <p className="result good">{outcome.text}</p>}
+      {outcome?.ok && <p className="account-success">{outcome.text}</p>}
 
       <form onSubmit={handleSubmit} className="auth-form">
         {FIELDS.map(({ name, label, autoComplete }) => (

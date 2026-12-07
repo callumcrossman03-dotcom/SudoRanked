@@ -31,9 +31,9 @@ export default function NavBar({ view, onNavigate, user, onLogout }) {
           {user ? (
             <>
               <button
-                className={"tab" + (view === "account" ? " active" : "")}
+                className={"tab account-tab" + (view === "account" ? " active" : "")}
                 onClick={() => onNavigate("account")}
-                title="Account settings"
+                title={`Account settings for ${user.username}`}
               >
                 {user.username}
               </button>

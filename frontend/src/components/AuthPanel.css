@@ -21,3 +21,9 @@
   padding: 0.2em 0.5em;
   font-size: 0.9rem;
 }
+
+.account-success {
+  color: var(--good);
+  font-weight: 600;
+  margin-bottom: 1.2rem;
+}
