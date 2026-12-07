@@ -9,7 +9,7 @@ from .routers import auth_router, leaderboard, practice, puzzles, stats
 
 models.Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="SudoRank API", version="0.1.0")
+app = FastAPI(title="SudoRank API", version="0.5.0")
 
 # Which web pages may call this API. Defaults to Vite's dev server; set
 # SUDORANK_ALLOWED_ORIGINS (comma-separated) when the frontend is hosted.

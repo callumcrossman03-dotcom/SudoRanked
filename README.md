@@ -6,47 +6,51 @@ players by speed. There's also an unlimited, unranked practice mode, and a perso
 stats page with solve history and streaks. A new daily puzzle arrives at
 midnight UTC, and its numbers aren't sent until you press Start.
 
+**Current version: 0.5** (midpoint release). See the
+[release notes](RELEASE_NOTES.md) for what works and what doesn't yet.
+
 
 ## Project structure
 
 ```
 sudorank/
-  backend/                 FastAPI + SQLAlchemy + SQLite API
+  backend/                  FastAPI + SQLAlchemy + SQLite API
     app/
-      main.py               app entrypoint, CORS, router wiring
-      database.py            SQLAlchemy engine/session setup
-      models.py               ORM tables: User, DailyPuzzle, DailyAttempt, PracticePuzzle
-      schemas.py                Pydantic request/response shapes
-      auth.py                    password hashing (bcrypt) + JWT issuing/verification
-      sudoku.py                   puzzle generator, solution counter, solver, validator
-      services.py                  lazy daily-puzzle creation + scoring/ranking logic
+      main.py                 app entrypoint, CORS, router wiring
+      database.py             engine and session setup
+      models.py               tables: User, DailyPuzzle, DailyAttempt, PracticePuzzle
+      schemas.py              request/response shapes and input validation
+      auth.py                 password hashing (bcrypt) and login tokens
+      sudoku.py               puzzle generator, solver, validator
+      services.py             daily puzzle, ranking, points, stats
       routers/
-        auth_router.py             /api/auth/*  (register, login, me)
-        puzzles.py                  /api/puzzle/*  (daily puzzle, start, submit)
-        leaderboard.py                /api/leaderboard/*  (daily, all-time)
-        practice.py                    /api/practice/*  (unlimited unranked puzzles)
-        stats.py                         /api/stats/me  (history, streaks, today's rank)
-    tests/                     pytest suite (auth, daily puzzle, leaderboard, practice, sudoku)
-    requirements.txt
-    requirements-dev.txt      requirements.txt + pytest/httpx for testing
-  frontend/                FastAPI's counterpart: React 19 + Vite
+        auth_router.py          /api/auth/*         register, login, me, password
+        puzzles.py              /api/puzzle/*       daily puzzle, start, submit
+        leaderboard.py          /api/leaderboard/*  daily, all-time
+        practice.py             /api/practice/*     unranked puzzles
+        stats.py                /api/stats/me       history, streaks, today's rank
+    tests/                    pytest suite
+  frontend/                 React 19 + Vite
     src/
-      api.js                  fetch wrapper for the backend
-      App.jsx                  view routing (daily / practice / leaderboard / auth)
-      components/
-        NavBar.jsx, AuthPanel.jsx, DailyPuzzle.jsx, Leaderboard.jsx,
-        Practice.jsx, Stats.jsx, SudokuBoard.jsx (+ matching .css files)
+      App.jsx                 which page is showing, and login state
+      api.js                  all calls to the backend
+      components/             one file per screen, plus the board and curtain
+      progress.js             saves unfinished puzzles in the browser
+      useElapsedSeconds.js    the on-screen timer
+      format.js, grid.js      small shared helpers
 ```
 
 ## Running it locally
 
-You need Python 3.10+ and Node 18+.
+You need Python 3.10+ and Node 20.19+.
 
 **Backend:**
 ```bash
 cd backend
+python3 -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-python3 -m uvicorn app.main:app --reload
+uvicorn app.main:app --reload
 ```
 This starts the API at `http://127.0.0.1:8000` and creates `sudorank.db`
 (SQLite) on first run. Interactive API docs are at
