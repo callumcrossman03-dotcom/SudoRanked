@@ -145,3 +145,48 @@ input {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
+
+/* -- Shared layout pieces used by more than one screen ------------------- */
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0 1.5rem;
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.5rem;
+}
+
+.result {
+  margin: 1.2rem auto 0;
+  text-align: center;
+  font-weight: 600;
+}
+
+.result.good {
+  color: var(--good);
+}
+
+.result.bad {
+  color: var(--bad);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.data-table th,
+.data-table td {
+  padding: 0.6em 0.4em;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+}
+
+.data-table .number {
+  text-align: right;
+}

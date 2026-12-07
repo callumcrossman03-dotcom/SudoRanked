@@ -83,9 +83,10 @@ export const api = {
 
   myStats: () => request("/api/stats/me", { auth: true }),
 
-  newPractice: (difficulty) => request(`/api/practice/new?difficulty=${difficulty}`, { method: "POST" }),
+  newPractice: (difficulty) =>
+    request(`/api/practice/new?difficulty=${difficulty}`, { method: "POST", auth: true }),
   checkPractice: (id, grid) =>
-    request(`/api/practice/${id}/check`, { method: "POST", body: { grid } }),
+    request(`/api/practice/${id}/check`, { method: "POST", auth: true, body: { grid } }),
 };
 
 export { ApiError };

@@ -74,6 +74,7 @@ class PracticePuzzleOut(BaseModel):
 class PracticeCheckResult(BaseModel):
     is_correct: bool
     incorrect_cells: List[int] = []
+    empty_cells: int = 0
 
 
 # ---- Leaderboards ----

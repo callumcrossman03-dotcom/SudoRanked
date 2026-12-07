@@ -1,63 +1,66 @@
+import pytest
+
 from app import sudoku
 
 
-def test_new_practice_puzzle_default_difficulty(client):
-    resp = client.post("/api/practice/new")
-    assert resp.status_code == 200
-    body = resp.json()
-    assert body["difficulty"] == "medium"
-    clues = sum(1 for v in body["grid"] if v != 0)
-    assert clues == sudoku.DIFFICULTY_CLUES["medium"]
+@pytest.fixture()
+def player(client, register_user):
+    """A logged-in client: practice mode is only for signed-in players."""
+    client.headers.update(register_user("alice"))
+    return client
 
 
-def test_new_practice_puzzle_respects_requested_difficulty(client):
-    resp = client.post("/api/practice/new", params={"difficulty": "hard"})
-    body = resp.json()
-    assert body["difficulty"] == "hard"
-    clues = sum(1 for v in body["grid"] if v != 0)
-    assert clues == sudoku.DIFFICULTY_CLUES["hard"]
+def _new(player, difficulty="easy"):
+    return player.post("/api/practice/new", params={"difficulty": difficulty}).json()
 
 
-def test_new_practice_puzzle_falls_back_on_unknown_difficulty(client):
-    resp = client.post("/api/practice/new", params={"difficulty": "extreme"})
-    assert resp.json()["difficulty"] == "medium"
+def _check(player, puzzle_id, grid):
+    return player.post(f"/api/practice/{puzzle_id}/check", json={"grid": grid})
 
 
-def test_practice_puzzle_does_not_require_auth(client):
-    # Practice mode is explicitly unranked and open -- no login needed.
-    resp = client.post("/api/practice/new")
-    assert resp.status_code == 200
+def test_practice_requires_login(client):
+    assert client.post("/api/practice/new").status_code == 401
+    assert client.post("/api/practice/1/check", json={"grid": [0] * 81}).status_code == 401
 
 
-def test_check_practice_puzzle_correct_solution(client):
-    puzzle = client.post("/api/practice/new", params={"difficulty": "easy"}).json()
-    solved = sudoku.solve(puzzle["grid"])
-
-    resp = client.post(f"/api/practice/{puzzle['id']}/check", json={"grid": solved})
-    assert resp.status_code == 200
-    body = resp.json()
-    assert body["is_correct"] is True
-    assert body["incorrect_cells"] == []
+@pytest.mark.parametrize("difficulty", ["easy", "medium", "hard"])
+def test_new_puzzle_respects_requested_difficulty(player, difficulty):
+    puzzle = _new(player, difficulty)
+    assert puzzle["difficulty"] == difficulty
+    assert sum(1 for v in puzzle["grid"] if v) == sudoku.DIFFICULTY_CLUES[difficulty]
 
 
-def test_check_practice_puzzle_wrong_solution_lists_incorrect_cells(client):
-    puzzle = client.post("/api/practice/new", params={"difficulty": "easy"}).json()
-    solved = sudoku.solve(puzzle["grid"])
-    wrong = list(solved)
+@pytest.mark.parametrize("params", [{}, {"difficulty": "extreme"}])
+def test_missing_or_unknown_difficulty_means_medium(player, params):
+    assert player.post("/api/practice/new", params=params).json()["difficulty"] == "medium"
+
+
+def test_correct_solution(player):
+    puzzle = _new(player)
+    body = _check(player, puzzle["id"], sudoku.solve(puzzle["grid"])).json()
+    assert body == {"is_correct": True, "incorrect_cells": [], "empty_cells": 0}
+
+
+def test_wrong_cell_is_listed(player):
+    puzzle = _new(player)
+    wrong = sudoku.solve(puzzle["grid"])
     wrong[0] = wrong[0] % 9 + 1  # guaranteed to differ
-
-    resp = client.post(f"/api/practice/{puzzle['id']}/check", json={"grid": wrong})
-    body = resp.json()
+    body = _check(player, puzzle["id"], wrong).json()
     assert body["is_correct"] is False
-    assert 0 in body["incorrect_cells"]
+    assert body["incorrect_cells"] == [0]
 
 
-def test_check_practice_puzzle_missing_id_returns_404(client):
-    resp = client.post("/api/practice/999999/check", json={"grid": [0] * 81})
-    assert resp.status_code == 404
+def test_blank_cells_are_unfinished_not_wrong(player):
+    puzzle = _new(player)
+    body = _check(player, puzzle["id"], puzzle["grid"]).json()
+    assert body["is_correct"] is False
+    assert body["incorrect_cells"] == []
+    assert body["empty_cells"] == puzzle["grid"].count(0)
 
 
-def test_check_practice_puzzle_rejects_wrong_length_grid(client):
-    puzzle = client.post("/api/practice/new").json()
-    resp = client.post(f"/api/practice/{puzzle['id']}/check", json={"grid": [1, 2, 3]})
-    assert resp.status_code == 422
+def test_unknown_puzzle_is_404(player):
+    assert _check(player, 999999, [0] * 81).status_code == 404
+
+
+def test_wrong_length_grid_is_rejected(player):
+    assert _check(player, _new(player)["id"], [1, 2, 3]).status_code == 422

@@ -3,10 +3,15 @@ import json
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from .. import models, schemas, sudoku
+from .. import auth, models, schemas, sudoku
 from ..database import get_db
 
-router = APIRouter(prefix="/api/practice", tags=["practice"])
+# Practice is for logged-in players (Sprint 1, requirement 7).
+router = APIRouter(
+    prefix="/api/practice",
+    tags=["practice"],
+    dependencies=[Depends(auth.get_current_user)],
+)
 
 
 @router.post("/new", response_model=schemas.PracticePuzzleOut)
@@ -36,6 +41,12 @@ def check_practice_puzzle(
         raise HTTPException(status_code=404, detail="Practice puzzle not found")
 
     solution = json.loads(row.solution_json)
-    incorrect = [i for i in range(81) if payload.grid[i] != solution[i]]
+    # A blank cell is unfinished, not wrong, so it isn't flagged.
+    incorrect = [i for i, (entered, answer) in enumerate(zip(payload.grid, solution)) if entered and entered != answer]
+    empty = payload.grid.count(0)
 
-    return schemas.PracticeCheckResult(is_correct=len(incorrect) == 0, incorrect_cells=incorrect)
+    return schemas.PracticeCheckResult(
+        is_correct=not incorrect and not empty,
+        incorrect_cells=incorrect,
+        empty_cells=empty,
+    )
