@@ -2,7 +2,9 @@
 
 A competitive daily Sudoku app. Everyone gets the same puzzle each day; the
 server times how long it takes you to solve it, and a leaderboard ranks
-players by speed. There's also an unlimited, unranked practice mode.
+players by speed. There's also an unlimited, unranked practice mode, and a personal
+stats page with solve history and streaks. A new daily puzzle arrives at
+midnight UTC, and its numbers aren't sent until you press Start.
 
 
 ## Project structure
@@ -23,6 +25,7 @@ sudorank/
         puzzles.py                  /api/puzzle/*  (daily puzzle, start, submit)
         leaderboard.py                /api/leaderboard/*  (daily, all-time)
         practice.py                    /api/practice/*  (unlimited unranked puzzles)
+        stats.py                         /api/stats/me  (history, streaks, today's rank)
     tests/                     pytest suite (auth, daily puzzle, leaderboard, practice, sudoku)
     test_e2e.py               manual end-to-end smoke test (see below)
     requirements.txt
@@ -33,7 +36,7 @@ sudorank/
       App.jsx                  view routing (daily / practice / leaderboard / auth)
       components/
         NavBar.jsx, AuthPanel.jsx, DailyPuzzle.jsx, Leaderboard.jsx,
-        Practice.jsx, SudokuBoard.jsx (+ matching .css files)
+        Practice.jsx, Stats.jsx, SudokuBoard.jsx (+ matching .css files)
 ```
 
 ## Running it locally
@@ -68,8 +71,9 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-39 tests cover auth, the daily-puzzle start/submit/timing flow, leaderboard
-ranking and points, practice mode, and the sudoku generator/solver directly.
+47 tests cover auth, the daily-puzzle start/submit/timing flow, leaderboard
+ranking and points, personal stats and streaks, practice mode, and the sudoku
+generator/solver directly.
 They run against an isolated in-memory SQLite database (see
 `backend/tests/conftest.py`), not the real `sudorank.db`.
 
