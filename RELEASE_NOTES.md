@@ -39,8 +39,19 @@ solve, and leaderboards rank players. Runs locally (see the README).
 - The practice puzzle survives tab switches and refreshes
 - Usernames can no longer be blank or differ only by capitals or spaces
 - Tied players share an all-time rank
+- A solved daily board shows filled in on any device
 
 Anyone already logged in has to sign in once after updating.
+
+## How this release was tested
+
+- 71 automated backend tests.
+- 52 scripted checks in headless Chrome, including layout at widths from 900px
+  down to 320px.
+- A fresh clone installed from scratch (macOS, Python 3.14, Node 24), then
+  started on an empty database and played through once.
+- Not tested: Windows or Linux, Python older than 3.14, Safari, Firefox, or a
+  physical phone.
 
 ## Known limitations
 
