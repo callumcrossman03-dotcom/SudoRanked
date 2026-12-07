@@ -1,4 +1,8 @@
+import { useRef } from "react";
 import "./SudokuBoard.css";
+
+const ARROW_STEPS = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 };
+const ERASE_KEYS = ["Backspace", "Delete", "0"];
 
 /**
  * givens: length-81 array, 0 = blank. Cells with a nonzero given are fixed.
@@ -9,14 +13,46 @@ import "./SudokuBoard.css";
  */
 export default function SudokuBoard({ givens, value, onChange, incorrectCells = [], locked = false }) {
   const incorrectSet = new Set(incorrectCells);
+  const inputs = useRef([]);
 
-  function handleKeyChange(index, raw) {
+  // Focus the next editable cell in the arrow's direction, skipping givens.
+  function moveFocus(index, key) {
+    const step = ARROW_STEPS[key];
+    const sameRowOnly = Math.abs(step) === 1;
+    for (let next = index + step; next >= 0 && next < 81; next += step) {
+      if (sameRowOnly && Math.floor(next / 9) !== Math.floor(index / 9)) return;
+      if (givens[next] === 0) {
+        inputs.current[next].focus();
+        return;
+      }
+    }
+  }
+
+  function handleKeyDown(event, index) {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.key in ARROW_STEPS) {
+      moveFocus(index, event.key);
+    } else if (/^[1-9]$/.test(event.key)) {
+      onChange(index, Number(event.key)); // typing replaces what was there
+    } else if (ERASE_KEYS.includes(event.key)) {
+      onChange(index, 0);
+    } else {
+      return; // leave Tab and friends to the browser
+    }
+    event.preventDefault();
+  }
+
+  // Phone keyboards often don't say which key was pressed, so handle the
+  // resulting text as well.
+  function handleInput(index, raw) {
     if (raw === "") {
       onChange(index, 0);
       return;
     }
-    const digit = raw.replace(/[^1-9]/g, "").slice(-1);
-    if (digit) onChange(index, Number(digit));
+    const digits = [...raw.replace(/[^1-9]/g, "")].map(Number);
+    // If the cell already had a digit, keep whichever one is new.
+    const added = digits.find((digit) => digit !== value[index]) ?? digits[0];
+    if (added) onChange(index, added);
   }
 
   return (
@@ -44,14 +80,16 @@ export default function SudokuBoard({ givens, value, onChange, incorrectCells = 
         ) : (
           <input
             key={index}
+            ref={(element) => {
+              inputs.current[index] = element;
+            }}
             className={classes}
             role="gridcell"
             inputMode="numeric"
-            pattern="[1-9]"
-            maxLength={1}
             value={cellValue === 0 ? "" : String(cellValue)}
             disabled={locked}
-            onChange={(e) => handleKeyChange(index, e.target.value)}
+            onKeyDown={(e) => handleKeyDown(e, index)}
+            onChange={(e) => handleInput(index, e.target.value)}
             aria-label={`Row ${row + 1}, column ${col + 1}`}
           />
         );
