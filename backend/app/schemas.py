@@ -42,6 +42,9 @@ class DailyPuzzleOut(BaseModel):
 
 class SubmitGrid(BaseModel):
     grid: GridType
+    # Which day's puzzle this answers, so a solve that straddles the UTC reset
+    # gets a clear message. Unused by practice mode.
+    puzzle_date: Optional[datetime.date] = None
 
 
 class SubmitResult(BaseModel):

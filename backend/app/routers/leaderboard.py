@@ -1,4 +1,3 @@
-import datetime
 from collections import defaultdict
 
 from fastapi import APIRouter, Depends
@@ -12,7 +11,7 @@ router = APIRouter(prefix="/api/leaderboard", tags=["leaderboard"])
 
 @router.get("/daily", response_model=list)
 def daily_leaderboard(db: Session = Depends(get_db)):
-    today = datetime.date.today()
+    today = services.utc_today()
     daily = (
         db.query(models.DailyPuzzle)
         .filter(models.DailyPuzzle.puzzle_date == today)

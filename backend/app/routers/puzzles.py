@@ -10,16 +10,12 @@ from ..database import get_db
 router = APIRouter(prefix="/api/puzzle", tags=["daily puzzle"])
 
 
-def _today():
-    return datetime.date.today()
-
-
 @router.get("/daily", response_model=schemas.DailyPuzzleOut)
 def get_daily_puzzle(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(auth.get_current_user),
 ):
-    daily = services.get_or_create_daily_puzzle(db, _today())
+    daily = services.get_or_create_daily_puzzle(db, services.utc_today())
 
     attempt = (
         db.query(models.DailyAttempt)
@@ -57,7 +53,7 @@ def start_daily_puzzle(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(auth.get_current_user),
 ):
-    daily = services.get_or_create_daily_puzzle(db, _today())
+    daily = services.get_or_create_daily_puzzle(db, services.utc_today())
 
     attempt = (
         db.query(models.DailyAttempt)
@@ -100,7 +96,13 @@ def submit_daily_puzzle(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(auth.get_current_user),
 ):
-    daily = services.get_or_create_daily_puzzle(db, _today())
+    daily = services.get_or_create_daily_puzzle(db, services.utc_today())
+
+    if payload.puzzle_date and payload.puzzle_date != daily.puzzle_date:
+        raise HTTPException(
+            status_code=400,
+            detail="That puzzle's day has ended. Refresh the page to play today's puzzle.",
+        )
 
     attempt = (
         db.query(models.DailyAttempt)

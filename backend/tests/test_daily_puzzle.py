@@ -1,6 +1,7 @@
+import datetime
 import time
 
-from app import sudoku
+from app import services, sudoku
 
 
 def test_daily_puzzle_is_shared_across_users(client, register_user):
@@ -127,3 +128,26 @@ def test_client_reported_timing_is_never_trusted(client, register_user):
     # Extra field is silently ignored by pydantic; elapsed time still comes
     # from started_at/submitted_at server timestamps, not the payload.
     assert resp.json()["elapsed_seconds"] > 0
+
+
+def test_puzzle_day_follows_utc(client, register_user):
+    headers = register_user("alice")
+    before = datetime.datetime.now(datetime.timezone.utc).date()
+    daily = client.get("/api/puzzle/daily", headers=headers).json()
+    after = datetime.datetime.now(datetime.timezone.utc).date()
+    assert daily["puzzle_date"] in {before.isoformat(), after.isoformat()}
+
+
+def test_submitting_after_the_day_rolls_over_is_explained(client, register_user, monkeypatch):
+    headers = register_user("alice")
+    monkeypatch.setattr(services, "utc_today", lambda: datetime.date(2030, 1, 1))
+    started = client.post("/api/puzzle/daily/start", headers=headers).json()
+
+    monkeypatch.setattr(services, "utc_today", lambda: datetime.date(2030, 1, 2))
+    resp = client.post(
+        "/api/puzzle/daily/submit",
+        json={"grid": sudoku.solve(started["grid"]), "puzzle_date": started["puzzle_date"]},
+        headers=headers,
+    )
+    assert resp.status_code == 400
+    assert "day has ended" in resp.json()["detail"]

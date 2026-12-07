@@ -6,6 +6,11 @@ from sqlalchemy.orm import Session
 from . import models, sudoku
 
 
+def utc_today() -> datetime.date:
+    """The current puzzle day. Resets at UTC midnight for every player."""
+    return datetime.datetime.now(datetime.timezone.utc).date()
+
+
 def get_or_create_daily_puzzle(db: Session, for_date: datetime.date) -> models.DailyPuzzle:
     """
     Lazy generation: look up today's puzzle; if it doesn't exist yet

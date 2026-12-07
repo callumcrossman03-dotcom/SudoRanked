@@ -69,8 +69,8 @@ export const api = {
 
   getDailyPuzzle: () => request("/api/puzzle/daily", { auth: true }),
   startDailyPuzzle: () => request("/api/puzzle/daily/start", { method: "POST", auth: true }),
-  submitDailyPuzzle: (grid) =>
-    request("/api/puzzle/daily/submit", { method: "POST", auth: true, body: { grid } }),
+  submitDailyPuzzle: (grid, puzzleDate) =>
+    request("/api/puzzle/daily/submit", { method: "POST", auth: true, body: { grid, puzzle_date: puzzleDate } }),
 
   dailyLeaderboard: () => request("/api/leaderboard/daily"),
   alltimeLeaderboard: () => request("/api/leaderboard/alltime"),

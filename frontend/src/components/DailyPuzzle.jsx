@@ -81,7 +81,7 @@ export default function DailyPuzzle() {
     setError(null);
     setResult(null);
     try {
-      const res = await api.submitDailyPuzzle(grid);
+      const res = await api.submitDailyPuzzle(grid, daily.puzzle_date);
       setResult(res);
       if (res.is_correct) {
         setDaily((d) => ({ ...d, attempt_status: "completed", elapsed_seconds: res.elapsed_seconds }));
@@ -100,7 +100,7 @@ export default function DailyPuzzle() {
   return (
     <div>
       <h2>{new Date(daily.puzzle_date + "T00:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</h2>
-      <p className="hint">Everyone plays the same puzzle today. Fastest correct solve wins the day.</p>
+      <p className="hint">Everyone plays the same puzzle today. Fastest correct solve wins the day. A new puzzle arrives at midnight UTC.</p>
 
       <div style={{ display: "flex", justifyContent: "center", margin: "1rem 0 1.5rem" }}>
         <span className="mono" style={{ fontSize: "1.6rem", fontWeight: 600 }}>
