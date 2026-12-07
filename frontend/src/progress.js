@@ -3,10 +3,12 @@
 
 const keyFor = (userId, puzzleDate) => `sudorank_progress:${userId}:${puzzleDate}`;
 
-// The grid to show for a daily puzzle response: saved entries if there are any,
-// otherwise the bare puzzle. Null while the numbers are still withheld.
-export function restoreGrid(userId, { puzzle_date, grid }) {
+// The grid to show for a daily puzzle response: the solution once solved, else
+// saved entries if there are any, else the bare puzzle. Null while the numbers
+// are still withheld.
+export function restoreGrid(userId, { puzzle_date, grid, solution }) {
   if (!grid) return null;
+  if (solution) return [...solution];
   try {
     const saved = JSON.parse(localStorage.getItem(keyFor(userId, puzzle_date)));
     // Only trust a save that matches this puzzle's givens.

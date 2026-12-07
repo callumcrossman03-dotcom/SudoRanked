@@ -31,6 +31,8 @@ def _puzzle_response(daily: models.DailyPuzzle, attempt) -> schemas.DailyPuzzleO
         attempt_status=status,
         elapsed_seconds=attempt.elapsed_seconds if attempt else None,
         started_at=attempt.started_at if attempt else None,
+        # So a finished board shows filled in on any device.
+        solution=json.loads(daily.solution_json) if status == "completed" else None,
     )
 
 

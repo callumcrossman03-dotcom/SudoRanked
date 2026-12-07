@@ -43,7 +43,7 @@ class DailyPuzzle(Base):
     id = Column(Integer, primary_key=True, index=True)
     puzzle_date = Column(Date, unique=True, index=True, nullable=False)
     puzzle_json = Column(String, nullable=False)  # 81 ints, 0 = blank
-    solution_json = Column(String, nullable=False)  # never sent to the client
+    solution_json = Column(String, nullable=False)  # sent only after the player solves it
     difficulty = Column(String, default="medium")
     created_at = Column(DateTime, default=utcnow)
 

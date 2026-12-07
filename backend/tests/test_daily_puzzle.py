@@ -151,3 +151,17 @@ def test_submitting_after_the_day_rolls_over_is_explained(client, register_user,
     )
     assert resp.status_code == 400
     assert "day has ended" in resp.json()["detail"]
+
+
+def test_solution_is_only_sent_to_a_player_who_has_solved_it(client, register_user):
+    alice = register_user("alice")
+    bob = register_user("bob")
+    assert client.get("/api/puzzle/daily", headers=alice).json()["solution"] is None
+    started = client.post("/api/puzzle/daily/start", headers=alice).json()
+    assert started["solution"] is None
+
+    solved = sudoku.solve(started["grid"])
+    client.post("/api/puzzle/daily/submit", json={"grid": solved}, headers=alice)
+    assert client.get("/api/puzzle/daily", headers=alice).json()["solution"] == solved
+    # Someone else finishing doesn't reveal it to anyone.
+    assert client.post("/api/puzzle/daily/start", headers=bob).json()["solution"] is None

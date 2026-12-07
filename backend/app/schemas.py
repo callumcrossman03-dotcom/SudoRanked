@@ -55,6 +55,7 @@ class DailyPuzzleOut(BaseModel):
     attempt_status: Literal["not_started", "in_progress", "completed"]
     elapsed_seconds: Optional[float] = None
     started_at: Optional[datetime.datetime] = None  # for resuming the client-side timer display
+    solution: Optional[GridType] = None  # only for a player who has already solved it
 
 
 Cell = Annotated[int, Field(ge=0, le=9)]
