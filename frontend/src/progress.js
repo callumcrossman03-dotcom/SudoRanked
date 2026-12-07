@@ -22,3 +22,20 @@ export function restoreGrid(userId, { puzzle_date, grid }) {
 export function saveGrid(userId, puzzleDate, grid) {
   localStorage.setItem(keyFor(userId, puzzleDate), JSON.stringify(grid));
 }
+
+const practiceKey = (userId) => `sudorank_practice:${userId}`;
+
+// The practice puzzle in progress, as { puzzle, grid }, or null.
+export function loadPractice(userId) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(practiceKey(userId)));
+    if (saved?.puzzle?.grid?.length === 81 && saved.grid?.length === 81) return saved;
+  } catch {
+    // Unreadable save: start fresh.
+  }
+  return null;
+}
+
+export function savePractice(userId, puzzle, grid) {
+  localStorage.setItem(practiceKey(userId), JSON.stringify({ puzzle, grid }));
+}

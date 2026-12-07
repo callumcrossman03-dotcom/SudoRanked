@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import SudokuBoard from "./SudokuBoard";
 import { api, ApiError } from "../api";
 import { withCell } from "../grid";
+import { loadPractice, savePractice } from "../progress";
 
 const DIFFICULTIES = ["easy", "medium", "hard"];
 
@@ -14,14 +15,19 @@ function feedbackFor({ is_correct, incorrect_cells, empty_cells }) {
   return { good: true, text: `No mistakes so far -- ${empty_cells} ${empty_cells === 1 ? "cell" : "cells"} still empty.` };
 }
 
-export default function Practice() {
-  const [difficulty, setDifficulty] = useState("medium");
-  const [puzzle, setPuzzle] = useState(null); // { id, difficulty, grid }
-  const [grid, setGrid] = useState(null);
+export default function Practice({ userId }) {
+  const [saved] = useState(() => loadPractice(userId)); // read once, on arrival
+  const [difficulty, setDifficulty] = useState(saved?.puzzle.difficulty ?? "medium");
+  const [puzzle, setPuzzle] = useState(saved?.puzzle ?? null); // { id, difficulty, grid }
+  const [grid, setGrid] = useState(saved?.grid ?? null);
   const [incorrectCells, setIncorrectCells] = useState([]);
   const [feedback, setFeedback] = useState(null); // { good, text }
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (puzzle && grid) savePractice(userId, puzzle, grid);
+  }, [userId, puzzle, grid]);
 
   async function handleNewPuzzle() {
     setLoading(true);
