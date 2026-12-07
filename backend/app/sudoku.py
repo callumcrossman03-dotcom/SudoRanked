@@ -106,6 +106,11 @@ def solve(grid):
     """Return a solved copy of grid (assumes exactly one solution), or None."""
     work = list(grid)
 
+    # Two givens that already clash can never be solved. Without this check the
+    # search only finds that out after an enormous amount of backtracking.
+    if any(v and not is_valid_placement(work, i, v) for i, v in enumerate(work)):
+        return None
+
     def backtrack():
         idx = _find_empty(work)
         if idx == -1:
@@ -130,15 +135,9 @@ DIFFICULTY_CLUES = {
 }
 
 
-def generate_puzzle(difficulty="medium"):
-    """
-    Generate a (puzzle, solution) pair. `puzzle` has `target_clues` filled
-    cells and is guaranteed to have exactly one solution.
-    """
-    target_clues = DIFFICULTY_CLUES.get(difficulty, DIFFICULTY_CLUES["medium"])
-    solution = generate_full_grid()
+def _carve(solution, target_clues):
+    """Blank cells in random order, keeping the solution unique."""
     puzzle = list(solution)
-
     cell_order = list(range(SIZE * SIZE))
     random.shuffle(cell_order)
 
@@ -155,6 +154,27 @@ def generate_puzzle(difficulty="medium"):
         else:
             clues_remaining -= 1
 
+    return puzzle
+
+
+def _clue_count(grid):
+    return sum(1 for v in grid if v)
+
+
+def generate_puzzle(difficulty="medium", attempts=10):
+    """
+    Generate a (puzzle, solution) pair with exactly one solution and the
+    difficulty's number of clues.
+
+    One carving pass occasionally gets stuck above the target (no further cell
+    can be removed without ambiguity), so retry with a fresh grid.
+    """
+    target_clues = DIFFICULTY_CLUES.get(difficulty, DIFFICULTY_CLUES["medium"])
+    for _ in range(attempts):
+        solution = generate_full_grid()
+        puzzle = _carve(solution, target_clues)
+        if _clue_count(puzzle) == target_clues:
+            break
     return puzzle, solution
 
 

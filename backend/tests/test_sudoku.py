@@ -62,3 +62,24 @@ def test_matches_solution():
     wrong = list(solution)
     wrong[0], wrong[1] = wrong[1], wrong[0]
     assert sudoku.matches_solution(wrong, solution) is False
+
+
+def test_solver_rejects_clashing_givens_immediately():
+    grid = [0] * 81
+    grid[0] = grid[1] = 5  # same digit twice in one row
+    assert sudoku.solve(grid) is None
+
+
+def test_generator_retries_when_carving_stops_short(monkeypatch):
+    real_carve = sudoku._carve
+    calls = []
+
+    def stuck_once(solution, target):
+        calls.append(target)
+        # First pass: stop one clue short, as a real unlucky grid would.
+        return real_carve(solution, target + 1 if len(calls) == 1 else target)
+
+    monkeypatch.setattr(sudoku, "_carve", stuck_once)
+    puzzle, _ = sudoku.generate_puzzle("easy")
+    assert len(calls) == 2
+    assert sum(1 for v in puzzle if v) == sudoku.DIFFICULTY_CLUES["easy"]
