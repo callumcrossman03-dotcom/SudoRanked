@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { parseUtc } from "./format";
 
 // Drives the visible clock. Purely feedback for the player: the server stamps
-// and computes the time that actually counts.
-export function useElapsedSeconds(startedAt, running) {
+// and computes the time that actually counts. `startedAtMs` is on this
+// computer's clock, worked out from how long the server says it has run.
+export function useElapsedSeconds(startedAtMs, running) {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -15,8 +15,8 @@ export function useElapsedSeconds(startedAt, running) {
       clearTimeout(first);
       clearInterval(interval);
     };
-  }, [running, startedAt]);
+  }, [running, startedAtMs]);
 
-  if (!running || !startedAt) return 0;
-  return (now - parseUtc(startedAt).getTime()) / 1000;
+  if (!running || startedAtMs == null) return 0;
+  return (now - startedAtMs) / 1000;
 }

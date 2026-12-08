@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import NavBar from "./components/NavBar";
 import Account from "./components/Account";
 import AuthPanel from "./components/AuthPanel";
@@ -6,7 +6,7 @@ import DailyPuzzle from "./components/DailyPuzzle";
 import Leaderboard from "./components/Leaderboard";
 import Practice from "./components/Practice";
 import Stats from "./components/Stats";
-import { api, getToken, onSessionExpired, setToken } from "./api";
+import { api, getToken, onSessionExpired, onTokenChangedElsewhere, setToken } from "./api";
 
 // Every page needs a logged-in user; logged-out visitors see the login form.
 const PAGES = {
@@ -17,9 +17,15 @@ const PAGES = {
   account: (user) => <Account username={user.username} />,
 };
 
+// The page is kept in the address (#leaderboard), so Back and refresh work.
+function pageFromAddress() {
+  const page = window.location.hash.slice(1);
+  return Object.hasOwn(PAGES, page) ? page : "daily";
+}
+
 export default function App() {
   const [user, setUser] = useState(null);
-  const [view, setView] = useState("daily");
+  const [view, setView] = useState(pageFromAddress);
   const [checkingSession, setCheckingSession] = useState(() => Boolean(getToken()));
   const [notice, setNotice] = useState(null);
 
@@ -40,17 +46,53 @@ export default function App() {
       .finally(() => setCheckingSession(false));
   }, []);
 
+  useEffect(() => {
+    const showAddressedPage = () => setView(pageFromAddress());
+    window.addEventListener("popstate", showAddressedPage);
+    return () => window.removeEventListener("popstate", showAddressedPage);
+  }, []);
+
+  // Follow a login or logout made in another tab, so this one never shows one
+  // player while acting as another.
+  useEffect(
+    () =>
+      onTokenChangedElsewhere((token) => {
+        if (!token) {
+          setUser(null);
+          return;
+        }
+        api
+          .me()
+          .then((current) => {
+            if (token !== getToken()) return; // changed again while we asked
+            setUser(current);
+            setNotice(null);
+          })
+          .catch((err) => {
+            if (err.status !== 401) setNotice(err.message);
+          });
+      }),
+    [],
+  );
+
+  // "auth" is the header's login button; the login form is already showing.
+  function navigate(page) {
+    const next = page === "auth" ? "daily" : page;
+    if (next !== pageFromAddress()) {
+      window.history.pushState(null, "", next === "daily" ? window.location.pathname : `#${next}`);
+    }
+    setView(next);
+  }
+
   function handleAuthenticated(loggedInUser) {
     setUser(loggedInUser);
     setNotice(null);
-    // Return to the page they were on, unless they came from the login button.
-    setView((current) => (current === "auth" ? "daily" : current));
   }
 
   function handleLogout() {
     setToken(null);
     setUser(null);
-    setView("daily");
+    navigate("daily");
   }
 
   if (checkingSession) {
@@ -59,10 +101,11 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <NavBar view={user ? view : "auth"} onNavigate={setView} user={user} onLogout={handleLogout} />
+      <NavBar view={user ? view : "auth"} onNavigate={navigate} user={user} onLogout={handleLogout} />
       <main className="app-main">
         {user ? (
-          PAGES[view]?.(user)
+          // Keyed by player, so nothing carries over from one account to another.
+          <Fragment key={user.id}>{PAGES[view](user)}</Fragment>
         ) : (
           <>
             {notice && <div className="error-banner">{notice}</div>}

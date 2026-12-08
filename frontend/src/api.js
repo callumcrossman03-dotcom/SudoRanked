@@ -14,6 +14,15 @@ export function setToken(token) {
   }
 }
 
+// Run `handler` when another tab of this browser logs in or out.
+export function onTokenChangedElsewhere(handler) {
+  const listener = (event) => {
+    if (event.key === TOKEN_KEY || event.key === null) handler(getToken());
+  };
+  window.addEventListener("storage", listener);
+  return () => window.removeEventListener("storage", listener);
+}
+
 // The app registers what to do when a saved login stops being accepted.
 let handleSessionExpired = () => {};
 
@@ -37,12 +46,10 @@ function errorMessage(data, status) {
 
 async function request(path, { method = "GET", body, auth = false, form = false } = {}) {
   const headers = {};
+  const token = auth ? getToken() : null;
   if (body && !form) headers["Content-Type"] = "application/json";
   if (form) headers["Content-Type"] = "application/x-www-form-urlencoded";
-  if (auth) {
-    const token = getToken();
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-  }
+  if (token) headers["Authorization"] = `Bearer ${token}`;
 
   let res;
   try {
@@ -66,7 +73,8 @@ async function request(path, { method = "GET", body, auth = false, form = false 
   }
 
   if (!res.ok) {
-    if (res.status === 401 && auth) {
+    // A reply about an older login must not throw away a newer one.
+    if (res.status === 401 && auth && token === getToken()) {
       setToken(null);
       handleSessionExpired();
     }

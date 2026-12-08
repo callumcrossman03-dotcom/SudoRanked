@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, ApiError } from "../api";
+import { formatSolveTime } from "../format";
 
 // Each tab owns its columns, so rows are only ever read the way they're shaped.
 const BOARDS = {
@@ -8,7 +9,7 @@ const BOARDS = {
     load: api.dailyLeaderboard,
     empty: "Nobody has finished today's puzzle yet -- be the first.",
     column: "Time",
-    detail: (row) => `${row.elapsed_seconds.toFixed(2)}s`,
+    detail: (row) => formatSolveTime(row.elapsed_seconds),
     points: (row) => row.points,
   },
   alltime: {

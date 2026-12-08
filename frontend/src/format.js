@@ -10,8 +10,10 @@ export function formatPuzzleDate(isoDate, options) {
   return new Date(isoDate + "T00:00:00").toLocaleDateString(undefined, options);
 }
 
-// The backend sends UTC timestamps without a trailing "Z"; add it so the
-// browser doesn't read them as local time.
-export function parseUtc(isoString) {
-  return new Date(isoString.endsWith("Z") ? isoString : isoString + "Z");
+// A finished time to the hundredth, as the leaderboard ranks it: 03:48.25.
+export function formatSolveTime(totalSeconds) {
+  const hundredths = Math.round(totalSeconds * 100);
+  const minutes = Math.floor(hundredths / 6000);
+  const seconds = ((hundredths % 6000) / 100).toFixed(2);
+  return `${String(minutes).padStart(2, "0")}:${seconds.padStart(5, "0")}`;
 }

@@ -3,6 +3,10 @@
 
 const keyFor = (userId, puzzleDate) => `sudorank_progress:${userId}:${puzzleDate}`;
 
+// Saved data can be damaged or edited, so check its shape before showing it.
+const isGrid = (value) =>
+  Array.isArray(value) && value.length === 81 && value.every((n) => Number.isInteger(n) && n >= 0 && n <= 9);
+
 // The grid to show for a daily puzzle response: the solution once solved, else
 // saved entries if there are any, else the bare puzzle. Null while the numbers
 // are still withheld.
@@ -12,7 +16,7 @@ export function restoreGrid(userId, { puzzle_date, grid, solution }) {
   try {
     const saved = JSON.parse(localStorage.getItem(keyFor(userId, puzzle_date)));
     // Only trust a save that matches this puzzle's givens.
-    if (Array.isArray(saved) && saved.length === 81 && grid.every((given, i) => given === 0 || saved[i] === given)) {
+    if (isGrid(saved) && grid.every((given, i) => given === 0 || saved[i] === given)) {
       return saved;
     }
   } catch {
@@ -31,7 +35,7 @@ const practiceKey = (userId) => `sudorank_practice:${userId}`;
 export function loadPractice(userId) {
   try {
     const saved = JSON.parse(localStorage.getItem(practiceKey(userId)));
-    if (saved?.puzzle?.grid?.length === 81 && saved.grid?.length === 81) return saved;
+    if (Number.isInteger(saved?.puzzle?.id) && isGrid(saved.puzzle.grid) && isGrid(saved.grid)) return saved;
   } catch {
     // Unreadable save: start fresh.
   }

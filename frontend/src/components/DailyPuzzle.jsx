@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import CurtainStage from "./CurtainStage";
 import SudokuBoard from "./SudokuBoard";
 import { api, ApiError } from "../api";
@@ -19,6 +19,7 @@ function Standing({ stats }) {
 
 export default function DailyPuzzle({ userId }) {
   const [daily, setDaily] = useState(null); // the server's view of today's puzzle
+  const [clockStart, setClockStart] = useState(null); // when it started, by this computer's clock
   const [grid, setGrid] = useState(null); // the player's working entries
   const [error, setError] = useState(null);
   const [rejection, setRejection] = useState(null); // "not quite" after a wrong submit
@@ -28,16 +29,23 @@ export default function DailyPuzzle({ userId }) {
 
   const status = daily?.attempt_status;
   const completed = status === "completed";
-  const liveSeconds = useElapsedSeconds(daily?.started_at, status === "in_progress");
+  const liveSeconds = useElapsedSeconds(clockStart, status === "in_progress");
+
+  const show = useCallback(
+    (data) => {
+      setDaily(data);
+      setGrid(restoreGrid(userId, data));
+      setClockStart(data.running_seconds == null ? null : Date.now() - data.running_seconds * 1000);
+    },
+    [userId],
+  );
 
   useEffect(() => {
     let ignore = false;
     api
       .getDailyPuzzle()
       .then((data) => {
-        if (ignore) return;
-        setDaily(data);
-        setGrid(restoreGrid(userId, data));
+        if (!ignore) show(data);
       })
       .catch((err) => {
         if (!ignore) setError(errorText(err, "Couldn't load today's puzzle."));
@@ -45,7 +53,7 @@ export default function DailyPuzzle({ userId }) {
     return () => {
       ignore = true;
     };
-  }, [userId]);
+  }, [show]);
 
   useEffect(() => {
     if (daily && grid) saveGrid(userId, daily.puzzle_date, grid);
@@ -74,10 +82,14 @@ export default function DailyPuzzle({ userId }) {
     // answers. Scoring uses the server's start time either way.
     setOpening(true);
     try {
-      const data = await api.startDailyPuzzle();
-      setDaily(data);
-      setGrid(restoreGrid(userId, data));
+      show(await api.startDailyPuzzle());
     } catch (err) {
+      // It may already be solved in another tab or on another device.
+      const latest = await api.getDailyPuzzle().catch(() => null);
+      if (latest?.attempt_status === "completed") {
+        show(latest);
+        return;
+      }
       setError(errorText(err, "Couldn't start the puzzle."));
       setOpening(false);
     }
@@ -91,6 +103,11 @@ export default function DailyPuzzle({ userId }) {
       const result = await api.submitDailyPuzzle(grid, daily.puzzle_date);
       if (result.is_correct) {
         setDaily((d) => ({ ...d, attempt_status: "completed", elapsed_seconds: result.elapsed_seconds }));
+        // The accepted answer may have come from another tab, so show the
+        // server's solution rather than whatever is typed here. The solve is
+        // already recorded, so a failure to fetch it can be ignored.
+        const latest = await api.getDailyPuzzle().catch(() => null);
+        if (latest?.puzzle_date === daily.puzzle_date) show(latest);
       } else {
         setRejection(result.message);
       }
