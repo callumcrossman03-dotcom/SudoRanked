@@ -69,8 +69,10 @@
   text-overflow: ellipsis;
 }
 
-.tab:hover {
-  background: rgba(28, 39, 51, 0.06);
+/* `.navbar` is needed to outrank index.css's dark `button:hover:not(:disabled)`,
+   which otherwise leaves a dark label on a dark box. */
+.navbar .tab:hover {
+  background: var(--hover-tint);
   color: var(--ink);
 }
 
@@ -85,17 +87,37 @@
   gap: 0.75rem;
 }
 
-@media (max-width: 760px) {
+.navbar-auth .theme-toggle {
+  display: inline-flex;
+  padding: 0.5em;
+}
+
+@media (max-width: 860px) {
   .navbar-inner {
     flex-wrap: wrap;
     gap: 0.75rem;
   }
   .navbar-tabs {
     order: 3;
-    width: 100%;
+    flex-basis: 100%; /* always a row of its own, under the logo and account */
     justify-content: space-between;
+  }
+  .navbar-auth {
+    margin-left: auto;
   }
   .tab {
     padding: 0.5em 0.4em;
+  }
+}
+
+/* The narrowest phones: smaller tabs so all four fit across. */
+@media (max-width: 359px) {
+  .navbar-inner {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+  .navbar-tabs .tab {
+    font-size: 0.85rem;
+    padding: 0.5em 0.3em;
   }
 }

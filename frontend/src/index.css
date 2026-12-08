@@ -9,6 +9,10 @@
   --gold-strong: #a86f1c;
   --good: #276a58;
   --bad: #a8412f;
+  --bad-tint: #fbecea;
+  --hover-tint: rgba(28, 39, 51, 0.06);
+  --button-hover: #2c3a49;
+  --board-line: #1c2733;
 
   /* -- Type -- */
   --font-display: "Space Grotesk", system-ui, sans-serif;
@@ -16,6 +20,25 @@
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
   color-scheme: light;
+}
+
+/* Set on <html> by theme.js and by the script in index.html. */
+:root[data-theme="dark"] {
+  --ink: #e4eae7;
+  --ink-soft: #9fadb9;
+  --paper: #121820;
+  --paper-raised: #1c242e;
+  --rule: #354250;
+  --gold: #d69a3c;
+  --gold-strong: #e0a850;
+  --good: #6fc4a9;
+  --bad: #f29484;
+  --bad-tint: #3b2422;
+  --hover-tint: rgba(228, 234, 231, 0.09);
+  --button-hover: #c3ced6;
+  --board-line: #6f7f8e;
+
+  color-scheme: dark;
 }
 
 * {
@@ -74,7 +97,7 @@ button {
 }
 
 button:hover:not(:disabled) {
-  background: #2c3a49;
+  background: var(--button-hover);
 }
 
 button:active:not(:disabled) {
@@ -92,7 +115,7 @@ button.secondary {
 }
 
 button.secondary:hover:not(:disabled) {
-  background: rgba(28, 39, 51, 0.06);
+  background: var(--hover-tint);
 }
 
 button:focus-visible,
@@ -127,7 +150,7 @@ input {
 }
 
 .error-banner {
-  background: #fbecea;
+  background: var(--bad-tint);
   border: 1px solid var(--bad);
   color: var(--bad);
   padding: 0.7em 1em;

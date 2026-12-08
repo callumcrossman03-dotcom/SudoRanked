@@ -4,8 +4,8 @@
   width: min(430px, 100%);
   aspect-ratio: 1 / 1;
   margin: 0 auto;
-  background: var(--ink);
-  border: 2px solid var(--ink);
+  background: var(--board-line);
+  border: 2px solid var(--board-line);
   gap: 1px;
 }
 
@@ -39,20 +39,20 @@
 
 .sudoku-cell.incorrect {
   color: var(--bad);
-  background: #fbecea;
+  background: var(--bad-tint);
 }
 
 .sudoku-cell.box-top {
-  border-top: 2px solid var(--ink);
+  border-top: 2px solid var(--board-line);
 }
 .sudoku-cell.box-bottom {
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 2px solid var(--board-line);
 }
 .sudoku-cell.box-left {
-  border-left: 2px solid var(--ink);
+  border-left: 2px solid var(--board-line);
 }
 .sudoku-cell.box-right {
-  border-right: 2px solid var(--ink);
+  border-right: 2px solid var(--board-line);
 }
 
 .sudoku-cell:disabled {

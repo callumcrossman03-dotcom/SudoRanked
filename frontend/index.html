@@ -6,6 +6,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="SudoRank -- one shared daily Sudoku puzzle, ranked by solve time." />
     <title>SudoRank</title>
+    <script>
+      // Same rule as src/theme.js, run before first paint so dark mode doesn't flash white.
+      (function () {
+        var saved = null;
+        try {
+          saved = localStorage.getItem("sudorank_theme");
+        } catch (e) {}
+        var dark = saved === "dark" || (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

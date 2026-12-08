@@ -15,7 +15,7 @@
 }
 
 .curtain-placeholder {
-  background: var(--ink);
+  background: var(--board-line);
 }
 
 .curtain-panel {

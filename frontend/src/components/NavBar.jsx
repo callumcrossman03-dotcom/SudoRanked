@@ -1,3 +1,4 @@
+import ThemeToggle from "./ThemeToggle";
 import "./NavBar.css";
 
 const TABS = [
@@ -28,6 +29,7 @@ export default function NavBar({ view, onNavigate, user, onLogout }) {
         </nav>
 
         <div className="navbar-auth">
+          <ThemeToggle />
           {user ? (
             <>
               <button
