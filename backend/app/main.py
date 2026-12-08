@@ -34,7 +34,7 @@ async def invalid_request(request: Request, error: RequestValidationError):
     Say what was wrong without repeating what was sent. The default reply echoes
     the input, which sends passwords back and crashes on malformed text.
     """
-    detail = [{"type": item["type"], "msg": item["msg"]} for item in error.errors()]
+    detail = [{"type": item["type"], "loc": item["loc"], "msg": item["msg"]} for item in error.errors()]
     return JSONResponse(status_code=422, content={"detail": detail})
 
 
