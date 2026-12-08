@@ -4,10 +4,12 @@ A competitive daily Sudoku app. Everyone gets the same puzzle each day; the
 server times how long it takes you to solve it, and a leaderboard ranks
 players by speed. There's also an unlimited, unranked practice mode, and a personal
 stats page with solve history and streaks. A new daily puzzle arrives at
-midnight UTC, and its numbers aren't sent until you press Start.
+midnight UTC, and its numbers aren't sent until you press Start. There are light
+and dark themes.
 
 **Current version: 0.5** (midpoint release). See the
-[release notes](RELEASE_NOTES.md) for what works and what doesn't yet.
+[release notes](RELEASE_NOTES.md) for what works, what doesn't yet, and what has
+changed since.
 
 
 ## Project structure
@@ -37,7 +39,9 @@ sudorank/
       components/             one file per screen, plus the board and curtain
       progress.js             saves unfinished puzzles in the browser
       useElapsedSeconds.js    the on-screen timer
+      theme.js                light and dark mode
       format.js, grid.js      small shared helpers
+    tests/                    tests for the helpers (npm test)
 ```
 
 ## Running it locally
@@ -66,7 +70,9 @@ This starts the app at `http://localhost:5173`. It expects the backend to be
 running at `http://127.0.0.1:8000` by default -- copy `.env.example` to
 `.env` if you need to point it somewhere else.
 
-## Running the backend tests
+## Running the tests
+
+Backend:
 
 ```bash
 cd backend
@@ -79,6 +85,13 @@ ranking and points, personal stats and streaks, practice mode, input
 validation, and the sudoku generator/solver. They run against an isolated
 in-memory SQLite database (see `backend/tests/conftest.py`), not your real
 `sudorank.db`.
+
+Frontend (time formatting, saved puzzles and theme choice):
+
+```bash
+cd frontend
+npm test
+```
 
 ## Configuration
 

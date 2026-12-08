@@ -1,3 +1,28 @@
+# SudoRank release notes
+
+## Since v0.5 (testing and quality sprint, not yet released)
+
+New:
+
+- Dark mode, chosen with the button in the header
+
+Fixed:
+
+- Two tabs: a tab could show one player while acting as another, or mark a
+  puzzle solved with an empty board
+- Usernames could imitate another player using invisible characters or doubled
+  spaces. New names are limited to letters A-Z, numbers, spaces and `. _ -`
+  (existing accounts are unaffected)
+- Some malformed input crashed the server, and error replies repeated passwords
+- The on-screen timer was wrong if the computer's clock was wrong
+- Header labels were unreadable under the mouse
+- Back and refresh now keep your page; login ignores capitals; leaderboard times
+  read as minutes and seconds; damaged saved data no longer blanks the page
+
+Correction: the v0.5 notes below say the layout was checked down to 320px. That
+check was faulty, and the header did overflow at 320px. It is fixed and the check
+corrected.
+
 # SudoRank v0.5 -- midpoint release
 
 A daily competitive Sudoku: everyone gets the same puzzle, the server times the
