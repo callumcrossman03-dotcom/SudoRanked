@@ -1,6 +1,6 @@
 import json
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Path
 from sqlalchemy.orm import Session
 
 from .. import auth, models, schemas, sudoku
@@ -34,7 +34,9 @@ def new_practice_puzzle(difficulty: str = "medium", db: Session = Depends(get_db
 
 @router.post("/{practice_id}/check", response_model=schemas.PracticeCheckResult)
 def check_practice_puzzle(
-    practice_id: int, payload: schemas.SubmitGrid, db: Session = Depends(get_db)
+    payload: schemas.SubmitGrid,
+    practice_id: int = Path(ge=1, le=2**63 - 1),  # the largest number SQLite can hold
+    db: Session = Depends(get_db),
 ):
     row = db.query(models.PracticePuzzle).filter(models.PracticePuzzle.id == practice_id).first()
     if not row:

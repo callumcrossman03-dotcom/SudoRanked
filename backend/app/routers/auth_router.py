@@ -10,6 +10,18 @@ from ..database import get_db
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
+def _find_by_username(db: Session, username: str):
+    """
+    The exact name, or failing that the only name differing in capitals. Phones
+    capitalise the first letter, and sign-up already treats the two as one name.
+    """
+    exact = db.query(models.User).filter(models.User.username == username).first()
+    if exact:
+        return exact
+    matches = db.query(models.User).filter(func.lower(models.User.username) == username.lower()).limit(2).all()
+    return matches[0] if len(matches) == 1 else None
+
+
 @router.post("/register", response_model=schemas.UserOut, status_code=status.HTTP_201_CREATED)
 def register(payload: schemas.UserCreate, db: Session = Depends(get_db)):
     name_taken = HTTPException(status_code=400, detail="Username already taken")
@@ -35,7 +47,7 @@ def register(payload: schemas.UserCreate, db: Session = Depends(get_db)):
 
 @router.post("/login", response_model=schemas.Token)
 def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
-    user = db.query(models.User).filter(models.User.username == form_data.username.strip()).first()
+    user = _find_by_username(db, form_data.username.strip())
     if not user or not auth.verify_password(form_data.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

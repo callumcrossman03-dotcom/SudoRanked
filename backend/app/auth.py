@@ -32,7 +32,10 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    secret = plain_password.encode("utf-8")
+    try:
+        secret = plain_password.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
     if len(secret) > MAX_PASSWORD_BYTES:
         return False  # no stored password can be this long, and bcrypt would raise
     return bcrypt.checkpw(secret, hashed_password.encode("utf-8"))

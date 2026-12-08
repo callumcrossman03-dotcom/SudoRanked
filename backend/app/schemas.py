@@ -1,4 +1,5 @@
 import datetime
+import re
 from typing import Annotated, List, Literal, Optional
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
@@ -10,13 +11,31 @@ MAX_PASSWORD_BYTES = 72
 
 # ---- Auth ----
 
+# Letters, numbers and . _ - with single spaces between words. Anything else can
+# make two players look the same on a leaderboard (invisible characters, doubled
+# spaces, accented capitals the database cannot compare).
+USERNAME_PATTERN = re.compile(r"[A-Za-z0-9._-]+( [A-Za-z0-9._-]+)*")
+
+
+def _readable_username(username: str) -> str:
+    if not 3 <= len(username) <= 32 or not USERNAME_PATTERN.fullmatch(username):
+        raise ValueError(
+            "Usernames are 3 to 32 characters: letters A-Z, numbers, dots, dashes, underscores and single spaces."
+        )
+    return username
+
+
 def _fits_bcrypt(password: str) -> str:
-    if len(password.encode("utf-8")) > MAX_PASSWORD_BYTES:
+    try:
+        encoded = password.encode("utf-8")
+    except UnicodeEncodeError:
+        raise ValueError("Password contains a character that can't be used.")
+    if len(encoded) > MAX_PASSWORD_BYTES:
         raise ValueError("Password is too long. Accented letters and emoji count as more than one.")
     return password
 
 
-Username = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=32)]
+Username = Annotated[str, StringConstraints(strip_whitespace=True), AfterValidator(_readable_username)]
 NewPassword = Annotated[str, Field(min_length=6), AfterValidator(_fits_bcrypt)]
 
 
@@ -54,7 +73,10 @@ class DailyPuzzleOut(BaseModel):
     grid: Optional[GridType] = None  # withheld until the player's clock is running
     attempt_status: Literal["not_started", "in_progress", "completed"]
     elapsed_seconds: Optional[float] = None
-    started_at: Optional[datetime.datetime] = None  # for resuming the client-side timer display
+    started_at: Optional[datetime.datetime] = None
+    # How long the clock has run by the server's reckoning, so the on-screen timer
+    # does not depend on the player's computer clock being right.
+    running_seconds: Optional[float] = None
     solution: Optional[GridType] = None  # only for a player who has already solved it
 
 
