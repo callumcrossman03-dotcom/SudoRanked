@@ -64,9 +64,17 @@ await test("Daily puzzle", "type letters and symbols into a cell", "ignored", as
   const value = await a.js(`document.querySelector("input.sudoku-cell").value`);
   return [value === "", `cell holds "${value}"`];
 });
-await test("Daily puzzle", "submit with the wrong numbers", "told it is not correct", async () => {
+await test("Daily puzzle", "submit with the wrong numbers", "told a number is wrong", async () => {
   await a.fill(Array(81).fill(1)); await a.click("Submit solution");
-  return [/Not quite/.test(await a.text()), /Not quite/.test(await a.text()) ? "Not quite -- keep trying." : "no message"];
+  const shown = await a.text();
+  return [/at least one number is wrong/.test(shown), /Not quite[^\n]*/.exec(shown)?.[0] ?? "no message"];
+});
+await test("Daily puzzle", "submit with one square left empty", "told the board is not full, not that it is wrong", async () => {
+  const unfinished = t.solution();
+  const editable = await a.js(`[...document.querySelectorAll(".sudoku-cell")].findIndex(c => c.tagName === "INPUT")`);
+  unfinished[editable] = 0; await a.fill(unfinished); await a.click("Submit solution");
+  const shown = await a.text();
+  return [/1 square is still empty/.test(shown) && !/number is wrong/.test(shown), /The board isn't full[^\n]*/.exec(shown)?.[0] ?? "no message"];
 });
 await test("Daily puzzle", "refresh in the middle of a solve", "entries and clock kept", async () => {
   const before = await a.board(), seconds = await secondsShown(a);
@@ -88,6 +96,11 @@ await test("Error handling", "submit again once reconnected", "accepted", async 
   return [/Solved in/.test(await a.text()), /Solved in [\d:]+/.exec(await a.text())?.[0] ?? "not accepted"];
 });
 
+await test("Navigation", "tab title names the page", "changes with the page", async () => {
+  const titles = [];
+  for (const button of ["Practice", "Leaderboard", "My stats"]) { await a.click(button); titles.push(await a.js("document.title")); }
+  return [titles.join("|") === "Practice - SudoRank|Leaderboard - SudoRank|My stats - SudoRank", titles.join(" | ")];
+});
 await test("Navigation", "open every page from the header", "each page loads", async () => {
   const seen = [];
   for (const [button, title] of [["Practice", "Practice"], ["Leaderboard", "Leaderboard"], ["My stats", "My stats"], ["tester_one", "Account"]]) {
@@ -163,6 +176,19 @@ await test("Practice", "check an unfinished puzzle", "blank cells not marked wro
   await a.click("Check solution");
   const red = await a.js(`document.querySelectorAll(".sudoku-cell.incorrect").length`);
   return [red === 0 && /still empty/.test(await a.text()), `${red} cells marked red`];
+});
+await test("Practice", "new puzzle while one has entries", "asks first; Keep playing changes nothing; confirming replaces it", async () => {
+  await a.fresh(); await a.signIn("tester_one"); await a.click("Practice");
+  await a.click((await a.text()).includes("New puzzle") ? "New puzzle" : "Start"); await sleep(1200);
+  const original = await a.board(); const mine = [...original]; mine[original.findIndex((v, i) => v === 0)] = 5; await a.fill(mine);
+  const withEntry = JSON.stringify(await a.board());
+  await a.click("New puzzle"); const asked = /will be lost/.test(await a.text());
+  await a.click("Keep playing"); const unchanged = JSON.stringify(await a.board()) === withEntry && !/will be lost/.test(await a.text());
+  await a.click("New puzzle"); await a.click("Start new puzzle"); await sleep(1200);
+  const replaced = JSON.stringify(await a.board()) !== withEntry;
+  await a.click("New puzzle"); await sleep(1200);  // nothing entered now: no question
+  const noQuestion = !/will be lost/.test(await a.text());
+  return [asked && unchanged && replaced && noQuestion, `asked ${asked}, kept on Keep playing ${unchanged}, replaced on confirm ${replaced}, no question when empty ${noQuestion}`];
 });
 await test("Practice", "damaged saved data in the browser", "page still works", async () => {
   await a.js(`(() => { const id = Object.keys(localStorage).find(k => k.startsWith("sudorank_practice:"));

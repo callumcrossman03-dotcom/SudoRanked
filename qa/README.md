@@ -59,7 +59,7 @@ Use a copy with an empty database: the tests create accounts and solve today's p
 ## Checking a release package
 
 ```bash
-qa/fresh_install_check.sh release/sudorank-v1.0.0-rc.1.zip
+qa/fresh_install_check.sh release/sudorank-v1.0.0-rc.2.zip
 ```
 
 Unzips the package into an empty temporary folder and starts it the way a new user

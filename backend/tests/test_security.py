@@ -6,7 +6,7 @@ import sys
 import pytest
 from sqlalchemy.exc import OperationalError
 
-from app import auth, database, main, ratelimit
+from app import auth, database, ratelimit
 from app.middleware import LimitRequestSize
 
 
@@ -99,7 +99,6 @@ def test_unknown_names_still_run_a_password_check(client, monkeypatch):
 
 def test_proxy_address_is_only_trusted_when_asked(client, register_user, monkeypatch):
     register_user("victim")
-    headers = {"X-Forwarded-For": "1.1.1.1"}
     post = lambda ip: client.post("/api/auth/login", data={"username": "victim", "password": "bad"}, headers={"X-Forwarded-For": ip})
     for _ in range(5):
         post("9.9.9.9")

@@ -7,7 +7,6 @@ Helper for the QA scripts: prepare and read the throwaway database they use.
 The database is SUDORANK_QA_DATABASE_URL (default: a temporary SQLite file). It is
 erased by "reset", so anything but SQLite must have "test" or "qa" in its name.
 """
-import json
 import os
 import sys
 import tempfile

@@ -1,7 +1,5 @@
 """The database connection: choosing a database, the health check, and moving data to PostgreSQL."""
 
-import os
-
 import pytest
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import sessionmaker
