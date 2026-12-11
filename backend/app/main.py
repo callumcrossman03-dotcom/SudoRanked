@@ -9,14 +9,14 @@ from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.exc import TimeoutError as PoolTimeout
 
-from . import models
+from . import frontend, models
 from .database import create_tables_when_ready, database_name, engine
 from .middleware import LimitRequestSize, SecurityHeaders
 from .routers import auth_router, leaderboard, practice, puzzles, stats
 
 create_tables_when_ready(models.Base.metadata)
 
-app = FastAPI(title="SudoRank API", version="0.5.0")
+app = FastAPI(title="SudoRank API", version="1.0.0-rc.1")
 
 # Which web pages may call this API. Defaults to Vite's dev server; set
 # SUDORANK_ALLOWED_ORIGINS (comma-separated) when the frontend is hosted.
@@ -26,7 +26,12 @@ ALLOWED_ORIGINS = os.environ.get(
 
 # Added before CORS so that their replies (e.g. 'too large') still carry the CORS headers.
 app.add_middleware(LimitRequestSize)
-app.add_middleware(SecurityHeaders)
+FRONTEND_DIR = frontend.find_directory()
+app.add_middleware(
+    SecurityHeaders,
+    content_security_policy=frontend.content_security_policy(FRONTEND_DIR) if FRONTEND_DIR else None,
+    hsts=os.environ.get("SUDORANK_HSTS") == "1",  # set when hosted behind HTTPS
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
@@ -74,3 +79,8 @@ def health_check():
     except Exception:
         return JSONResponse(status_code=503, content={"status": "unavailable", "database": database_name()})
     return {"status": "ok", "database": database_name()}
+
+
+# Last, so the API addresses above win. Without a built page (frontend/dist) it is API-only.
+if FRONTEND_DIR:
+    frontend.mount(app, FRONTEND_DIR)

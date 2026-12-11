@@ -56,10 +56,12 @@ class LimitRequestSize:
 
 
 class SecurityHeaders:
-    """Tells browsers not to guess file types, not to be framed, and not to keep API replies."""
+    """Tells browsers not to guess file types, not to be framed, not to keep API replies, and what a page may load."""
 
-    def __init__(self, app):
+    def __init__(self, app, content_security_policy=None, hsts=False):
         self.app = app
+        self.content_security_policy = content_security_policy
+        self.hsts = hsts
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
@@ -74,6 +76,10 @@ class SecurityHeaders:
                          (b"referrer-policy", b"no-referrer")]
                 if is_api:
                     extra.append((b"cache-control", b"no-store"))
+                elif self.content_security_policy:
+                    extra.append((b"content-security-policy", self.content_security_policy.encode()))
+                if self.hsts:  # only when the site is reached over HTTPS
+                    extra.append((b"strict-transport-security", b"max-age=31536000"))
                 headers.extend(pair for pair in extra if pair[0] not in present)
             await send(message)
 

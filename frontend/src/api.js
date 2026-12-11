@@ -1,4 +1,7 @@
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
+// Production builds are served by the backend itself, so they call the same address.
+// To host the page and the API separately, build with VITE_API_BASE_URL set.
+// `npm run dev` talks to the backend on this computer's port 8000.
+const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.PROD ? "" : "http://127.0.0.1:8000");
 
 const TOKEN_KEY = "sudorank_token";
 
