@@ -56,6 +56,25 @@ def get_or_create_daily_puzzle(db: Session, for_date: datetime.date) -> models.D
     return get_or_create(db, find, build)
 
 
+PRACTICE_KEEP_DAYS = 30
+_last_practice_cleanup = 0.0
+
+
+def delete_old_practice_puzzles(db: Session, now: float, days: int = PRACTICE_KEEP_DAYS, every: float = 3600) -> int:
+    """
+    Practice puzzles are throwaway, but each one is a saved row. Remove the ones older than
+    `days`, at most once an `every` seconds. Returns how many were removed (0 when it skipped).
+    """
+    global _last_practice_cleanup
+    if now - _last_practice_cleanup < every:
+        return 0
+    _last_practice_cleanup = now
+    cutoff = models.utcnow() - datetime.timedelta(days=days)
+    removed = db.query(models.PracticePuzzle).filter(models.PracticePuzzle.created_at < cutoff).delete()
+    db.commit()
+    return removed
+
+
 def find_attempt(db: Session, user_id: int, daily_puzzle_id: int):
     return (
         db.query(models.DailyAttempt)

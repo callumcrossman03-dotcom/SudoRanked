@@ -92,6 +92,14 @@ def submit_daily_puzzle(
             message="Already completed today's puzzle.",
         )
 
+    empty = payload.grid.count(0)
+    if empty:
+        # An unfinished board is not an attempt: it neither counts nor says anything about the answer.
+        return schemas.SubmitResult(
+            is_correct=False,
+            message=f"The board isn't full yet: {empty} {'square is' if empty == 1 else 'squares are'} still empty.",
+        )
+
     is_correct = sudoku.matches_solution(payload.grid, json.loads(daily.solution_json))
     attempt.attempt_count = (attempt.attempt_count or 0) + 1
     if is_correct:
@@ -104,5 +112,5 @@ def submit_daily_puzzle(
     return schemas.SubmitResult(
         is_correct=is_correct,
         elapsed_seconds=attempt.elapsed_seconds if is_correct else None,
-        message="Correct! Time recorded." if is_correct else "Not quite -- keep trying.",
+        message="Correct! Time recorded." if is_correct else "Not quite: at least one number is wrong. Keep trying.",
     )

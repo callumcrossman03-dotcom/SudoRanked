@@ -64,3 +64,24 @@ def test_unknown_puzzle_is_404(player):
 
 def test_wrong_length_grid_is_rejected(player):
     assert _check(player, _new(player)["id"], [1, 2, 3]).status_code == 422
+
+
+def test_old_practice_puzzles_are_cleared_but_recent_ones_stay(client, register_user):
+    import datetime
+
+    from app import models, services
+    from app.database import SessionLocal
+
+    register_user("cleaner")
+    with SessionLocal() as db:
+        old = models.utcnow() - datetime.timedelta(days=45)
+        db.add_all([models.PracticePuzzle(puzzle_json="[0]", solution_json="[1]", created_at=old),
+                    models.PracticePuzzle(puzzle_json="[0]", solution_json="[1]")])
+        db.commit()
+        services._last_practice_cleanup = 0.0
+        assert services.delete_old_practice_puzzles(db, now=10_000.0) == 1
+        assert db.query(models.PracticePuzzle).count() == 1
+        # and not again within the hour
+        db.add(models.PracticePuzzle(puzzle_json="[0]", solution_json="[1]", created_at=old))
+        db.commit()
+        assert services.delete_old_practice_puzzles(db, now=10_100.0) == 0

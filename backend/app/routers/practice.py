@@ -1,9 +1,10 @@
 import json
+import time
 
 from fastapi import APIRouter, Depends, HTTPException, Path
 from sqlalchemy.orm import Session
 
-from .. import auth, models, ratelimit, schemas, sudoku
+from .. import auth, models, ratelimit, schemas, services, sudoku
 from ..database import get_db
 
 # Practice is for logged-in players (Sprint 1, requirement 7).
@@ -28,6 +29,7 @@ def new_practice_puzzle(
     if difficulty not in sudoku.DIFFICULTY_CLUES:
         difficulty = "medium"
 
+    services.delete_old_practice_puzzles(db, time.monotonic())
     puzzle, solution = sudoku.generate_puzzle(difficulty)
     row = models.PracticePuzzle(
         puzzle_json=json.dumps(puzzle),

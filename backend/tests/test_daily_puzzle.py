@@ -165,3 +165,31 @@ def test_solution_is_only_sent_to_a_player_who_has_solved_it(client, register_us
     assert client.get("/api/puzzle/daily", headers=alice).json()["solution"] == solved
     # Someone else finishing doesn't reveal it to anyone.
     assert client.post("/api/puzzle/daily/start", headers=bob).json()["solution"] is None
+
+
+def test_an_unfinished_board_is_explained_and_is_not_an_attempt(client, register_user):
+    from app import models
+    from app.database import SessionLocal
+
+    headers = register_user("dana")
+    daily = client.post("/api/puzzle/daily/start", headers=headers).json()
+    unfinished = list(sudoku.solve(daily["grid"]))
+    unfinished[daily["grid"].index(0)] = 0  # one blank cell, everything else right
+
+    body = client.post("/api/puzzle/daily/submit", json={"grid": unfinished}, headers=headers).json()
+
+    assert body["is_correct"] is False
+    assert "1 square is still empty" in body["message"]
+    with SessionLocal() as db:
+        assert db.query(models.DailyAttempt).one().attempt_count in (0, None)
+
+
+def test_a_full_but_wrong_board_says_a_number_is_wrong(client, register_user):
+    headers = register_user("erin")
+    daily = client.post("/api/puzzle/daily/start", headers=headers).json()
+    wrong = list(sudoku.solve(daily["grid"]))
+    wrong[0], wrong[1] = wrong[1], wrong[0]
+    if wrong == sudoku.solve(daily["grid"]):
+        wrong[0] = wrong[0] % 9 + 1
+    body = client.post("/api/puzzle/daily/submit", json={"grid": wrong}, headers=headers).json()
+    assert body["is_correct"] is False and "at least one number is wrong" in body["message"]
