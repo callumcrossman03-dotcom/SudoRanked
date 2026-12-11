@@ -7,9 +7,28 @@ stats page with solve history and streaks. A new daily puzzle arrives at
 midnight UTC, and its numbers aren't sent until you press Start. There are light
 and dark themes.
 
-**Current version: 0.5** (midpoint release). See the
+**Current version: 1.0.0-rc.1** (release candidate). See the
 [release notes](RELEASE_NOTES.md) for what works, what doesn't yet, and what has
 changed since.
+
+## Quick start (download and run)
+
+You need [Python 3.10 or newer](https://www.python.org/downloads/) and an internet
+connection the first time (to fetch the libraries). You do not need Node.
+
+1. Download `sudorank-v1.0.0-rc.1.zip` from the [Releases page](https://github.com/callumcrossman03-dotcom/SudoRanked/releases) and unzip it.
+2. Start it:
+   - **macOS / Linux:** open a terminal in the unzipped folder and run `./start.sh`
+   - **Windows:** double-click `start.bat` (not yet tested on Windows)
+3. Open <http://127.0.0.1:8000>, create an account and play.
+
+Stop it with Ctrl+C. Your players and results are kept in `backend/sudorank.db`
+next to the app; back that file up to keep them. Use `PORT=9000 ./start.sh` for a different port.
+
+Working from a clone of this repository instead? Build the web page once, then use
+the same start script: `cd frontend && npm install && npm run build`, then `./start.sh`.
+The development setup (two servers with live reload) is under
+[Running it locally](#running-it-locally).
 
 
 ## Project structure
@@ -19,6 +38,9 @@ sudorank/
   backend/                  FastAPI + SQLAlchemy + SQLite API
     app/
       main.py                 app entrypoint, CORS, router wiring
+      frontend.py             serves the built web page and sets its content-security policy
+      middleware.py           request size limit and protective headers
+      ratelimit.py            login and practice-puzzle limits
       database.py             engine and session setup (SQLite or PostgreSQL)
       copy_data.py            moves a SQLite database into PostgreSQL
       models.py               tables: User, DailyPuzzle, DailyAttempt, PracticePuzzle
@@ -34,6 +56,8 @@ sudorank/
         stats.py                /api/stats/me       history, streaks, today's rank
     tests/                    pytest suite
   qa/                       server and browser checks (see qa/README.md)
+  scripts/make_release.sh   builds the download package (release/*.zip)
+  start.sh, start.bat       one-step launchers (macOS/Linux, Windows)
   frontend/                 React 19 + Vite
     src/
       App.jsx                 which page is showing, and login state
@@ -133,6 +157,26 @@ To run the tests on PostgreSQL, create an empty database with `test` in its name
   the database returns. At start-up the server waits for the database instead of failing at once.
 - `qa/security_checks.py` tests all of this against a running server.
 
+## Hosting it for other people
+
+The app is one process: `uvicorn app.main:app` serves the API and the built web
+page together on one address, so there is no separate web server to set up. For
+hosting, set these before starting it:
+
+```bash
+export SUDORANK_ENV=production              # refuses to start without a real secret key
+export SUDORANK_SECRET_KEY=<48+ random characters>
+export SUDORANK_DATABASE_URL=postgresql://...   # recommended when hosted; see above
+export SUDORANK_TRUST_PROXY=1               # behind a hosting service's proxy only
+export SUDORANK_HSTS=1                      # when the site is reached over HTTPS
+uvicorn app.main:app --host 0.0.0.0 --port $PORT
+```
+
+Point the host's health check at `/api/health`. Run a single server process: the
+login limits are kept in that process's memory. The page's Google-free fonts and
+scripts all come from the same address, and the content-security policy only
+allows that.
+
 ## Configuration
 
 Nothing needs setting to run on your own computer. To host it, set:
@@ -142,6 +186,8 @@ Nothing needs setting to run on your own computer. To host it, set:
 | `SUDORANK_ENV` | Set to `production` when hosting. The server then refuses to start without a proper secret key. |
 | `SUDORANK_SECRET_KEY` | Signs logins. At least 32 random characters when hosting; make one with `python -c "import secrets; print(secrets.token_urlsafe(48))"`. |
 | `SUDORANK_TRUST_PROXY` | Set to `1` only behind a hosting service's proxy, so login limits count each person separately instead of counting the proxy. |
+| `SUDORANK_HSTS` | Set to `1` when the site is served over HTTPS, to tell browsers to insist on it. |
+| `SUDORANK_FRONTEND_DIR` | Where the built web page is (defaults to `frontend/dist`). |
 | `SUDORANK_DB_WAIT_SECONDS` | How long to wait for the database at start-up (default 30). |
 | `SUDORANK_ALLOWED_ORIGINS` | Comma-separated web addresses allowed to call the API. |
 | `SUDORANK_DATABASE_URL` | Database location. Defaults to `sqlite:///./sudorank.db`; a `postgresql://` address uses PostgreSQL. |

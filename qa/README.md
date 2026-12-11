@@ -40,3 +40,18 @@ name contains `qa` or `test` -- it is erased each time -- and set:
 ```bash
 export SUDORANK_QA_DATABASE_URL=postgresql://user@localhost:5432/sudorank_qa
 ```
+
+## Testing an unzipped release
+
+To run the browser workflows against a copy that is already running (for example the
+release zip, unzipped and started with `start.sh`), point the script at it. Create an
+account named `demo_player` with password `demo-pass-123` in it first, and give the path
+of its database so the script can read today's solution:
+
+```bash
+SUDORANK_QA_TARGET=http://127.0.0.1:8000 \
+SUDORANK_QA_DATABASE_URL=sqlite:////full/path/to/backend/sudorank.db \
+    node ui.mjs
+```
+
+Use a copy with an empty database: the tests create accounts and solve today's puzzle.

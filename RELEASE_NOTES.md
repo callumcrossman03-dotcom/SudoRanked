@@ -1,6 +1,48 @@
 # SudoRank release notes
 
-## Since v0.5 (testing and quality sprint, not yet released)
+# SudoRank v1.0.0-rc.1 -- release candidate
+
+The first version meant to be run by someone other than the developer: download,
+unzip, run one command. It is a *candidate*: everything below has been tested,
+but it has not yet had the final round of polish.
+
+## How to run it
+
+See "Quick start" in the README. Needs Python 3.10+; no Node. `./start.sh` (macOS,
+Linux) or `start.bat` (Windows, untested) creates its own environment on first run,
+then serves the whole app at <http://127.0.0.1:8000>.
+
+## What is new in this release
+
+- **One program, one command.** The backend serves the built web page, so the
+  download is a single zip with no separate web server or Node install
+- **Works offline and keeps visitors private.** Fonts are bundled instead of loaded
+  from Google
+- **Strict content-security policy** on the page (only this server's files and its own
+  one inline script), plus optional HSTS for HTTPS hosting
+- Everything in the "Since v0.5" list below: dark mode, PostgreSQL support, security
+  and reliability work, and the testing fixes
+
+## Tested
+
+- Fresh install from the zip on a clean folder: first run, restart, data kept
+- All 125 backend tests (plus 2 PostgreSQL-only), 11 frontend tests, 48 + 21 server
+  checks and 28 browser checks (see `qa/README.md`)
+- Browser: macOS, headless Chrome. Not tested on Windows, Linux, Safari, Firefox,
+  real phones, or Python 3.10-3.13 (tested on 3.14)
+
+## Known limitations
+
+- No password reset; no email of any kind
+- Sign-ups and login limits are per server process (in memory), so run one process
+- The login token lives in the browser's local storage
+- Anyone can create unlimited accounts
+- No hosted public demo yet: running it needs the steps above
+- Windows launcher and the PostgreSQL option have only been tested on macOS
+
+---
+
+## Changes since v0.5 (testing, integration and security sprints)
 
 New:
 

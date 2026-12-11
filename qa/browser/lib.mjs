@@ -6,8 +6,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-export const APP = "http://localhost:5174";
-export const API = "http://127.0.0.1:8001";
+// Normally the scripts start their own backend and frontend. To test a copy that is
+// already running (for example the unzipped release), set SUDORANK_QA_TARGET to its
+// address and SUDORANK_QA_DATABASE_URL to its database file.
+const TARGET = process.env.SUDORANK_QA_TARGET;
+export const APP = TARGET ?? "http://localhost:5174";
+export const API = TARGET ?? "http://127.0.0.1:8001";
 const REPO = process.env.SUDORANK_REPO ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const HERE = path.join(tmpdir(), "sudorank-qa");
 mkdirSync(HERE, { recursive: true });
@@ -18,16 +22,19 @@ const DB_ENV = { ...process.env, SUDORANK_QA_DATABASE_URL: process.env.SUDORANK_
 const up = (url) => fetch(url).then(() => true).catch(() => false);
 
 export async function start() {
-  for (const url of [`${API}/api/health`, APP, "http://127.0.0.1:9333/json"]) {
+  for (const url of TARGET ? ["http://127.0.0.1:9333/json"] : [`${API}/api/health`, APP, "http://127.0.0.1:9333/json"]) {
     if (await up(url)) throw new Error(`${url} is already in use; refusing to test against it.`);
   }
-  execFileSync(PYTHON, [`${REPO}/qa/db_tool.py`, "reset"], { env: DB_ENV });
+  if (TARGET && !(await up(`${TARGET}/api/health`))) throw new Error(`Nothing is running at ${TARGET}.`);
+  if (!TARGET) execFileSync(PYTHON, [`${REPO}/qa/db_tool.py`, "reset"], { env: DB_ENV });
   rmSync(`${HERE}/profile`, { recursive: true, force: true });
   const log = openSync(`${HERE}/servers.log`, "w");
   const children = [
-    spawn(PYTHON, [`${REPO}/qa/browser/server.py`], { env: DB_ENV, stdio: ["ignore", log, log] }),
-    spawn(`${REPO}/frontend/node_modules/.bin/vite`, ["--port", "5174", "--strictPort"],
-      { cwd: `${REPO}/frontend`, env: { ...process.env, VITE_API_BASE_URL: API }, stdio: ["ignore", log, log] }),
+    ...(TARGET ? [] : [
+      spawn(PYTHON, [`${REPO}/qa/browser/server.py`], { env: DB_ENV, stdio: ["ignore", log, log] }),
+      spawn(`${REPO}/frontend/node_modules/.bin/vite`, ["--port", "5174", "--strictPort"],
+        { cwd: `${REPO}/frontend`, env: { ...process.env, VITE_API_BASE_URL: API }, stdio: ["ignore", log, log] }),
+    ]),
     spawn(CHROME,
       ["--headless=new", "--remote-debugging-port=9333", `--user-data-dir=${HERE}/profile`, "--hide-scrollbars", "about:blank"], { stdio: "ignore" }),
   ];
