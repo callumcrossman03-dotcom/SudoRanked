@@ -29,6 +29,17 @@ await test("Sign-up and login", "wrong password", "message, still on the form", 
   const shown = await a.text();
   return [/Incorrect username or password/.test(shown), shown.split("\n").find((l) => /Incorrect/.test(l)) ?? shown.slice(0, 60)];
 });
+await test("Sign-up and login", "six wrong passwords in a row", "told to wait, and the right password is refused too", async () => {
+  await fetch(API + "/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: "lockout_victim", password: "correct-horse-1" }) });
+  for (let i = 0; i < 6; i++) { await a.fresh(); await a.signIn("lockout_victim", `wrong-guess-${i}`); }
+  const wrongNow = await a.text();
+  await a.fresh(); await a.signIn("lockout_victim", "correct-horse-1");
+  const rightNow = await a.text();
+  if (shots) await a.shot(`${shots}/lockout.png`);
+  const wait = rightNow.split("\n").find((l) => /Too many/.test(l)) ?? rightNow.slice(0, 60);
+  return [/Too many login attempts/.test(wrongNow) && /Too many login attempts/.test(rightNow) && /Log in|Sign in/i.test(await a.heading()), wait];
+});
 await test("Sign-up and login", "two-character username in the form", "browser blocks it", async () => {
   await a.fresh(); await a.click("Create an account");
   for (const [field, typed] of [["username", "ab"], ["new-password", "demo-pass-123"]]) {  // real typing
