@@ -34,7 +34,7 @@ export default function AuthPanel({ onAuthenticated }) {
       <p className="hint">
         {mode === "login"
           ? "Log in to play today's puzzle and appear on the leaderboard."
-          : "Pick a username -- this is what other players will see on the leaderboard. Letters, numbers, spaces and . _ - only."}
+          : "SudoRank is one shared Sudoku puzzle a day, ranked by how fast you solve it. Pick a username -- other players will see it on the leaderboard. Letters, numbers, spaces and . _ - only."}
       </p>
 
       {error && <div className="error-banner">{error}</div>}

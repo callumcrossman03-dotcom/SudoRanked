@@ -2,7 +2,7 @@
 // remembers the choice in this browser. index.html applies the same rule before
 // the app loads, so a dark page does not flash white.
 
-export const THEME_KEY = "sudorank_theme";
+const THEME_KEY = "sudorank_theme";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 export function chooseTheme(saved, systemPrefersDark) {

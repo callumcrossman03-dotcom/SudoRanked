@@ -23,6 +23,8 @@ function pageFromAddress() {
   return Object.hasOwn(PAGES, page) ? page : "daily";
 }
 
+const TITLES = { daily: "Daily puzzle", practice: "Practice", leaderboard: "Leaderboard", stats: "My stats", account: "Account" };
+
 export default function App() {
   const [user, setUser] = useState(null);
   const [view, setView] = useState(pageFromAddress);
@@ -94,6 +96,12 @@ export default function App() {
     setUser(null);
     navigate("daily");
   }
+
+  // The tab and the browser's history list say which page this is.
+  const pageTitle = user ? TITLES[view] : "Log in";
+  useEffect(() => {
+    document.title = `${pageTitle} - SudoRank`;
+  }, [pageTitle]);
 
   if (checkingSession) {
     return null;

@@ -24,12 +24,23 @@ export default function Practice({ userId }) {
   const [feedback, setFeedback] = useState(null); // { good, text }
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [confirmingNew, setConfirmingNew] = useState(false);
+
+  // Numbers the player has typed in, as opposed to the ones the puzzle came with.
+  const hasProgress = Boolean(puzzle && grid && grid.some((value, i) => value !== 0 && puzzle.grid[i] === 0));
 
   useEffect(() => {
     if (puzzle && grid) savePractice(userId, puzzle, grid);
   }, [userId, puzzle, grid]);
 
+  // Replacing a puzzle with entries on it asks first; an untouched one is replaced at once.
+  function handleNewPuzzleClick() {
+    if (hasProgress) setConfirmingNew(true);
+    else handleNewPuzzle();
+  }
+
   async function handleNewPuzzle() {
+    setConfirmingNew(false);
     setLoading(true);
     setError(null);
     setFeedback(null);
@@ -70,14 +81,22 @@ export default function Practice({ userId }) {
 
       <div className="button-row">
         {DIFFICULTIES.map((d) => (
-          <button key={d} className={difficulty === d ? "" : "secondary"} onClick={() => setDifficulty(d)}>
+          <button key={d} className={difficulty === d ? "" : "secondary"} onClick={() => { setDifficulty(d); setConfirmingNew(false); }}>
             {d[0].toUpperCase() + d.slice(1)}
           </button>
         ))}
-        <button className="secondary" onClick={handleNewPuzzle} disabled={loading}>
+        <button className="secondary" onClick={handleNewPuzzleClick} disabled={loading}>
           {loading ? "Generating..." : puzzle ? "New puzzle" : "Start"}
         </button>
       </div>
+
+      {confirmingNew && (
+        <div className="confirm-banner" role="alert">
+          <span>Start a new puzzle? What you've entered on this one will be lost.</span>
+          <button onClick={handleNewPuzzle}>Start new puzzle</button>
+          <button className="secondary" onClick={() => setConfirmingNew(false)}>Keep playing</button>
+        </div>
+      )}
 
       {error && <div className="error-banner">{error}</div>}
 
