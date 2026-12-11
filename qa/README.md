@@ -1,0 +1,42 @@
+# Quality checks
+
+Scripts that test the running app, as opposed to the unit tests in
+`backend/tests`. They use a throwaway database and never touch `sudorank.db`.
+
+## Server checks
+
+Invalid and unexpected requests, and 40 players using the app at once:
+
+```bash
+cd backend
+./venv/bin/python ../qa/api_checks.py
+```
+
+Exits with an error if anything fails or the server logs a crash.
+
+## Browser checks
+
+Real workflows in headless Chrome: sign-up, a full solve, two tabs, a lost
+connection, a wrong computer clock, Back and refresh, dark mode, text contrast
+and header layout at phone widths.
+
+```bash
+cd frontend && npm install        # once
+cd ../qa/browser
+node ui.mjs                       # workflows
+node theme.mjs                    # dark mode and layout
+```
+
+Needs Node 22 or newer and Google Chrome (set `CHROME_PATH` if it is not in the
+usual place on macOS). Each script starts and stops its own backend (port 8001),
+frontend (port 5174) and browser (port 9333), and refuses to run if one of those
+ports is already in use. Pass a folder as the first argument to save screenshots.
+
+## Using PostgreSQL
+
+Both sets of checks can run against PostgreSQL. Create an empty database whose
+name contains `qa` or `test` -- it is erased each time -- and set:
+
+```bash
+export SUDORANK_QA_DATABASE_URL=postgresql://user@localhost:5432/sudorank_qa
+```
