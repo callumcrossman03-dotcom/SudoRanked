@@ -6,7 +6,7 @@ import os
 import bcrypt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from jose import JWTError, jwt
+import jwt
 from sqlalchemy.orm import Session
 
 from . import models
@@ -15,7 +15,14 @@ from .schemas import MAX_PASSWORD_BYTES
 
 # Signs session tokens. The fallback is only for running on your own computer:
 # anyone who knows it can forge a login, so set SUDORANK_SECRET_KEY to deploy.
+# With SUDORANK_ENV=production the server refuses to start without a real key.
 SECRET_KEY = os.environ.get("SUDORANK_SECRET_KEY")
+MIN_SECRET_LENGTH = 32
+if os.environ.get("SUDORANK_ENV") == "production" and (not SECRET_KEY or len(SECRET_KEY) < MIN_SECRET_LENGTH):
+    raise RuntimeError(
+        f"SUDORANK_SECRET_KEY must be set to a random string of at least {MIN_SECRET_LENGTH} characters "
+        "when SUDORANK_ENV=production. Make one with: python -c \"import secrets; print(secrets.token_urlsafe(48))\""
+    )
 if not SECRET_KEY:
     logging.getLogger("uvicorn.error").warning("SUDORANK_SECRET_KEY is not set; using the development key.")
     SECRET_KEY = "dev-secret-change-me"
@@ -29,6 +36,11 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 
 def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+
+
+# Checked against when a login names someone who does not exist, so that case takes
+# as long as a wrong password and the timing does not reveal which names are taken.
+DUMMY_HASH = hash_password("a password nobody has")
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -67,7 +79,7 @@ def get_current_user(
         username: str = payload.get("sub")
         if username is None:
             raise credentials_exception
-    except JWTError:
+    except jwt.PyJWTError:
         raise credentials_exception
 
     user = db.query(models.User).filter(models.User.username == username).first()

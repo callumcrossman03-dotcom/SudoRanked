@@ -1,6 +1,9 @@
+import logging
 import os
+import time
 
 from sqlalchemy import create_engine
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import declarative_base, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -39,6 +42,29 @@ else:
 engine = create_engine(SQLALCHEMY_DATABASE_URL, **engine_kwargs)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
+
+
+def create_tables_when_ready(metadata, wait_seconds=None, pause=time.sleep, clock=time.monotonic) -> None:
+    """
+    Create the tables, waiting for the database if it is still starting up (on a
+    host the app and database often start together). Gives up with a clear
+    message after SUDORANK_DB_WAIT_SECONDS (default 30).
+    """
+    if wait_seconds is None:
+        wait_seconds = float(os.environ.get("SUDORANK_DB_WAIT_SECONDS", "30"))
+    give_up_at = clock() + wait_seconds
+    while True:
+        try:
+            metadata.create_all(bind=engine)
+            return
+        except OperationalError as problem:
+            if clock() >= give_up_at:
+                raise RuntimeError(
+                    f"Could not reach the {database_name()} database after {wait_seconds:.0f} seconds. "
+                    "Check SUDORANK_DATABASE_URL and that the database is running."
+                ) from problem
+            logging.getLogger("uvicorn.error").warning("Database not ready yet; trying again in 2 seconds.")
+            pause(2)
 
 
 def database_name() -> str:

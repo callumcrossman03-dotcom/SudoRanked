@@ -1,3 +1,4 @@
+import logging
 import os
 
 from fastapi import FastAPI, Request
@@ -5,12 +6,15 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import TimeoutError as PoolTimeout
 
 from . import models
-from .database import database_name, engine
+from .database import create_tables_when_ready, database_name, engine
+from .middleware import LimitRequestSize, SecurityHeaders
 from .routers import auth_router, leaderboard, practice, puzzles, stats
 
-models.Base.metadata.create_all(bind=engine)
+create_tables_when_ready(models.Base.metadata)
 
 app = FastAPI(title="SudoRank API", version="0.5.0")
 
@@ -20,6 +24,9 @@ ALLOWED_ORIGINS = os.environ.get(
     "SUDORANK_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
 ).split(",")
 
+# Added before CORS so that their replies (e.g. 'too large') still carry the CORS headers.
+app.add_middleware(LimitRequestSize)
+app.add_middleware(SecurityHeaders)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
@@ -37,6 +44,18 @@ async def invalid_request(request: Request, error: RequestValidationError):
     """
     detail = [{"type": item["type"], "loc": item["loc"], "msg": item["msg"]} for item in error.errors()]
     return JSONResponse(status_code=422, content={"detail": detail})
+
+
+@app.exception_handler(OperationalError)
+@app.exception_handler(PoolTimeout)
+async def database_unavailable(request: Request, error: Exception):
+    """The database is down, restarting or overloaded: say so, and let the page retry later."""
+    logging.getLogger("uvicorn.error").error("Database problem: %s", type(error).__name__)
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "SudoRank can't reach its database right now. Please try again in a moment."},
+        headers={"Retry-After": "5"},
+    )
 
 
 app.include_router(auth_router.router)

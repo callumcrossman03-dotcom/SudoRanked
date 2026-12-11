@@ -7,6 +7,17 @@ New:
 - Dark mode, chosen with the button in the header
 - PostgreSQL support for hosting, with a tool to copy an existing SQLite database across
 
+Security and reliability:
+
+- Login is limited after repeated wrong passwords; practice puzzle creation is limited per player
+- Logins for names that do not exist take as long as wrong passwords
+- Oversized requests are refused; replies carry protective headers and are not cached
+- Hosting in production mode refuses to start without a proper secret key
+- A database outage now gives a clear "try again" reply instead of an error, and the app
+  recovers on its own; at start-up it waits for the database
+- Replaced the `python-jose` login library, which has an unfixed security advisory, with PyJWT;
+  updated the build tool Vite. Both dependency audits now report nothing
+
 Fixed:
 
 - Two tabs: a tab could show one player while acting as another, or mark a

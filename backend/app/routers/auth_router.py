@@ -1,10 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .. import auth, models, schemas
+from .. import auth, models, ratelimit, schemas
 from ..database import get_db
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -46,13 +46,24 @@ def register(payload: schemas.UserCreate, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=schemas.Token)
-def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
-    user = _find_by_username(db, form_data.username.strip())
-    if not user or not auth.verify_password(form_data.password, user.hashed_password):
+def login(request: Request, form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+    username = form_data.username.strip()
+    address = ratelimit.client_address(request)
+    by_name = (address, username.lower())
+    # Checked before the password, so a blocked person learns nothing from the answer.
+    waiting = max(ratelimit.LOGIN_BY_NAME.wait_time(by_name), ratelimit.LOGIN_BY_ADDRESS.wait_time(address))
+    if waiting:
+        raise ratelimit.refuse(waiting, "login attempts")
+
+    user = _find_by_username(db, username)
+    if not auth.verify_password(form_data.password, user.hashed_password if user else auth.DUMMY_HASH) or not user:
+        ratelimit.LOGIN_BY_NAME.record(by_name)
+        ratelimit.LOGIN_BY_ADDRESS.record(address)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect username or password",
         )
+    ratelimit.LOGIN_BY_NAME.clear(by_name)
     token = auth.create_access_token(user)
     return schemas.Token(access_token=token)
 

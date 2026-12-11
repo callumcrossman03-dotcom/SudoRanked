@@ -11,7 +11,7 @@ os.environ["SUDORANK_DATABASE_URL"] = TEST_DATABASE_URL
 import pytest
 from fastapi.testclient import TestClient
 
-from app import models
+from app import models, ratelimit
 from app.database import engine
 from app.main import app
 
@@ -21,6 +21,13 @@ def _fresh_db():
     """Give every test a clean, empty schema on the shared in-memory db."""
     models.Base.metadata.drop_all(bind=engine)
     models.Base.metadata.create_all(bind=engine)
+    yield
+
+
+@pytest.fixture(autouse=True)
+def _fresh_limits():
+    """Each test starts with nobody rate-limited."""
+    ratelimit.reset_all()
     yield
 
 

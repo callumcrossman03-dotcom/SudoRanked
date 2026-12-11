@@ -121,13 +121,28 @@ database the app is using.
 To run the tests on PostgreSQL, create an empty database with `test` in its name
 (the tests erase it) and set `SUDORANK_TEST_DATABASE_URL` to it before `pytest`.
 
+## Security and reliability
+
+- Passwords are stored as bcrypt hashes and never sent back in any reply.
+- Login is limited to 5 wrong passwords per account (per person) every 15 minutes, and 100 wrong
+  passwords overall per person. New practice puzzles are limited to 30 a minute per player.
+  Limits are kept in the server's memory, so they reset on restart.
+- A login for a name that does not exist takes as long as a wrong password, so timing does not reveal who has an account.
+- Requests over 64 KB are refused. Replies carry `nosniff`, no-framing and no-referrer headers, and API replies are not cached.
+- If the database is down the API answers 503 "try again" instead of crashing, and recovers by itself when
+  the database returns. At start-up the server waits for the database instead of failing at once.
+- `qa/security_checks.py` tests all of this against a running server.
+
 ## Configuration
 
 Nothing needs setting to run on your own computer. To host it, set:
 
 | Variable | Purpose |
 |---|---|
-| `SUDORANK_SECRET_KEY` | Signs logins. Use a long random value. |
+| `SUDORANK_ENV` | Set to `production` when hosting. The server then refuses to start without a proper secret key. |
+| `SUDORANK_SECRET_KEY` | Signs logins. At least 32 random characters when hosting; make one with `python -c "import secrets; print(secrets.token_urlsafe(48))"`. |
+| `SUDORANK_TRUST_PROXY` | Set to `1` only behind a hosting service's proxy, so login limits count each person separately instead of counting the proxy. |
+| `SUDORANK_DB_WAIT_SECONDS` | How long to wait for the database at start-up (default 30). |
 | `SUDORANK_ALLOWED_ORIGINS` | Comma-separated web addresses allowed to call the API. |
 | `SUDORANK_DATABASE_URL` | Database location. Defaults to `sqlite:///./sudorank.db`; a `postgresql://` address uses PostgreSQL. |
 | `VITE_API_BASE_URL` | Set when building the frontend: where the API lives. |

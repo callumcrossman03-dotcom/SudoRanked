@@ -3,7 +3,7 @@ import json
 from fastapi import APIRouter, Depends, HTTPException, Path
 from sqlalchemy.orm import Session
 
-from .. import auth, models, schemas, sudoku
+from .. import auth, models, ratelimit, schemas, sudoku
 from ..database import get_db
 
 # Practice is for logged-in players (Sprint 1, requirement 7).
@@ -15,7 +15,16 @@ router = APIRouter(
 
 
 @router.post("/new", response_model=schemas.PracticePuzzleOut)
-def new_practice_puzzle(difficulty: str = "medium", db: Session = Depends(get_db)):
+def new_practice_puzzle(
+    difficulty: str = "medium",
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_user),
+):
+    # Each puzzle costs the server real work and a saved row, so one player can't ask for endless numbers.
+    waiting = ratelimit.PRACTICE_CREATE.wait_time(current_user.id)
+    if waiting:
+        raise ratelimit.refuse(waiting, "new puzzles")
+    ratelimit.PRACTICE_CREATE.record(current_user.id)
     if difficulty not in sudoku.DIFFICULTY_CLUES:
         difficulty = "medium"
 
