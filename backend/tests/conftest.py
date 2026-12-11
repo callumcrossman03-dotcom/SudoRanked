@@ -1,6 +1,12 @@
 import os
 
-os.environ["SUDORANK_DATABASE_URL"] = "sqlite:///:memory:"
+# Tests run on a throwaway in-memory SQLite database. To run them against
+# PostgreSQL instead, set SUDORANK_TEST_DATABASE_URL to an empty database whose
+# name contains "test" -- every table in it is dropped for each test.
+TEST_DATABASE_URL = os.environ.get("SUDORANK_TEST_DATABASE_URL", "sqlite:///:memory:")
+if TEST_DATABASE_URL != "sqlite:///:memory:" and "test" not in TEST_DATABASE_URL.rsplit("/", 1)[-1].lower():
+    raise SystemExit("Refusing to run: the test database's name must contain 'test', because the tests erase it.")
+os.environ["SUDORANK_DATABASE_URL"] = TEST_DATABASE_URL
 
 import pytest
 from fastapi.testclient import TestClient

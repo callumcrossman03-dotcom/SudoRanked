@@ -5,6 +5,7 @@
 New:
 
 - Dark mode, chosen with the button in the header
+- PostgreSQL support for hosting, with a tool to copy an existing SQLite database across
 
 Fixed:
 

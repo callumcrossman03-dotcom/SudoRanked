@@ -4,9 +4,10 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
 
 from . import models
-from .database import engine
+from .database import database_name, engine
 from .routers import auth_router, leaderboard, practice, puzzles, stats
 
 models.Base.metadata.create_all(bind=engine)
@@ -47,4 +48,10 @@ app.include_router(stats.router)
 
 @app.get("/api/health")
 def health_check():
-    return {"status": "ok"}
+    """Used by hosting services to see whether the app can really do its job."""
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+    except Exception:
+        return JSONResponse(status_code=503, content={"status": "unavailable", "database": database_name()})
+    return {"status": "ok", "database": database_name()}

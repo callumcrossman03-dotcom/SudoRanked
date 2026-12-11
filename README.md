@@ -19,7 +19,8 @@ sudorank/
   backend/                  FastAPI + SQLAlchemy + SQLite API
     app/
       main.py                 app entrypoint, CORS, router wiring
-      database.py             engine and session setup
+      database.py             engine and session setup (SQLite or PostgreSQL)
+      copy_data.py            moves a SQLite database into PostgreSQL
       models.py               tables: User, DailyPuzzle, DailyAttempt, PracticePuzzle
       schemas.py              request/response shapes and input validation
       auth.py                 password hashing (bcrypt) and login tokens
@@ -32,6 +33,7 @@ sudorank/
         practice.py             /api/practice/*     unranked puzzles
         stats.py                /api/stats/me       history, streaks, today's rank
     tests/                    pytest suite
+  qa/                       server and browser checks (see qa/README.md)
   frontend/                 React 19 + Vite
     src/
       App.jsx                 which page is showing, and login state
@@ -93,6 +95,32 @@ cd frontend
 npm test
 ```
 
+## Using PostgreSQL
+
+SQLite is the default and needs no setup. For hosting, the app also runs on
+PostgreSQL. Install the driver and point the app at an empty database:
+
+```bash
+cd backend
+pip install -r requirements-postgres.txt
+export SUDORANK_DATABASE_URL=postgresql://user:password@localhost:5432/sudorank
+uvicorn app.main:app
+```
+
+The tables are created on first start. To bring your existing players and
+results across from SQLite, run this once against the empty PostgreSQL database:
+
+```bash
+python -m app.copy_data sudorank.db
+```
+
+It copies everything in one step, never changes the SQLite file, and refuses to
+run if the PostgreSQL database already has data. `GET /api/health` reports which
+database the app is using.
+
+To run the tests on PostgreSQL, create an empty database with `test` in its name
+(the tests erase it) and set `SUDORANK_TEST_DATABASE_URL` to it before `pytest`.
+
 ## Configuration
 
 Nothing needs setting to run on your own computer. To host it, set:
@@ -101,6 +129,6 @@ Nothing needs setting to run on your own computer. To host it, set:
 |---|---|
 | `SUDORANK_SECRET_KEY` | Signs logins. Use a long random value. |
 | `SUDORANK_ALLOWED_ORIGINS` | Comma-separated web addresses allowed to call the API. |
-| `SUDORANK_DATABASE_URL` | Database location (defaults to `sqlite:///./sudorank.db`). |
+| `SUDORANK_DATABASE_URL` | Database location. Defaults to `sqlite:///./sudorank.db`; a `postgresql://` address uses PostgreSQL. |
 | `VITE_API_BASE_URL` | Set when building the frontend: where the API lives. |
 
