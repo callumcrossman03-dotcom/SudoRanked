@@ -23,7 +23,8 @@
 | "Your session expired" | Logins last one day, and a password change logs out other devices. Log in again. |
 | "Can't reach the server" or "SudoRank can't reach its database right now" | The server is stopped or its database is down. Restart it (or wait: the page can simply retry). Your entries are kept. |
 | I started the puzzle but left; my time is huge | The clock runs on the server from the moment you pressed Start, even if you close the tab. This keeps it fair. You get one ranked attempt a day. |
-| "Not quite -- keep trying" | At least one square is wrong or empty. The daily doesn't say which. Practice mode's **Check solution** does. |
+| "Not quite: at least one number is wrong" | The board is full but something is wrong. The daily doesn't say which square. Practice mode's **Check solution** does. |
+| "The board isn't full yet" | Some squares are still empty. Fill them all, then submit. |
 | "That puzzle's day has ended" | The clock passed midnight UTC. Refresh the page to play the new day's puzzle. |
 | The timer looks wrong | The on-screen timer is only a display and follows the server's start time; the recorded time is always the server's. |
 | Page is blank | Refresh. If it persists, clear this site's data in your browser (it may hold damaged saved boards) and log in again. |

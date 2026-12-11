@@ -16,7 +16,7 @@ from .routers import auth_router, leaderboard, practice, puzzles, stats
 
 create_tables_when_ready(models.Base.metadata)
 
-app = FastAPI(title="SudoRank API", version="1.0.0-rc.1")
+app = FastAPI(title="SudoRank API", version="1.0.0-rc.2")
 
 # Which web pages may call this API. Defaults to Vite's dev server; set
 # SUDORANK_ALLOWED_ORIGINS (comma-separated) when the frontend is hosted.

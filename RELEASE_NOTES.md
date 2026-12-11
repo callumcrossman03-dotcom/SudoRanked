@@ -1,5 +1,33 @@
 # SudoRank release notes
 
+# SudoRank v1.0.0-rc.2 -- release candidate 2
+
+Final-polish release. Nothing major is new; it fixes rough edges found in a last round of
+testing and review, and tidies the code.
+
+## What changed since rc.1
+
+- **Clearer messages when submitting the daily puzzle.** An unfinished board now says how many
+  squares are empty (and no longer counts as an attempt); a full but wrong board says a number is wrong.
+- **Practice: no more losing a puzzle by accident.** "New puzzle" asks first when you have typed numbers in.
+- **Page titles.** The browser tab and history now say which page you are on.
+- **Sign-up explains the game** in one sentence.
+- **Housekeeping:** practice puzzles older than 30 days are deleted automatically; unused code and
+  test leftovers removed; documentation and test counts brought up to date.
+
+## Tested
+
+- 128 backend tests (130 on PostgreSQL), 11 frontend tests, 48 input and load checks (SQLite and PostgreSQL),
+  21 security checks, 31 browser workflows (light mode, dark mode and PostgreSQL), 11 layout and contrast checks
+- Fresh install of the zip into an empty folder, first run and restart
+- The page also loads correctly in Firefox. Not tested on Windows, Linux, Safari, real phones, or Python 3.10-3.13
+
+## Known limitations
+
+Same as rc.1 (below). One removed: a "New puzzle" no longer discards practice entries without asking.
+
+---
+
 # SudoRank v1.0.0-rc.1 -- release candidate
 
 The first version meant to be run by someone other than the developer: download,

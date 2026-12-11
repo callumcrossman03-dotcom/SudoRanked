@@ -7,7 +7,7 @@ stats page with solve history and streaks. A new daily puzzle arrives at
 midnight UTC, and its numbers aren't sent until you press Start. There are light
 and dark themes.
 
-**Current version: 1.0.0-rc.1** (release candidate). See the
+**Current version: 1.0.0-rc.2** (release candidate). See the
 [release notes](RELEASE_NOTES.md) for what works, what doesn't yet, and what has
 changed since.
 
@@ -27,7 +27,7 @@ changed since.
 You need [Python 3.10 or newer](https://www.python.org/downloads/) and an internet
 connection the first time (to fetch the libraries). You do not need Node.
 
-1. Download `sudorank-v1.0.0-rc.1.zip` from the [Releases page](https://github.com/callumcrossman03-dotcom/SudoRanked/releases) and unzip it.
+1. Download `sudorank-v1.0.0-rc.2.zip` from the [Releases page](https://github.com/callumcrossman03-dotcom/SudoRanked/releases) and unzip it.
 2. Start it:
    - **macOS / Linux:** open a terminal in the unzipped folder and run `./start.sh`
    - **Windows:** double-click `start.bat` (not yet tested on Windows)

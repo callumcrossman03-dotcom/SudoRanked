@@ -38,8 +38,9 @@ Open **Daily**. Today's puzzle is hidden behind curtains so nobody gets a head s
    Backspace or Delete clears a square. The numbers that came with the puzzle can't be changed.
 3. Press **Submit solution** when the board is full.
    - If it is right, you see your time and where you rank.
-   - If it is wrong, you see "Not quite" and can keep trying. The clock keeps running, and the
-     message does not say which squares are wrong.
+   - If the board isn't full yet, you are told how many squares are still empty. This doesn't count as an attempt.
+   - If it is full but wrong, you see "Not quite: at least one number is wrong" and can keep trying. The clock keeps
+     running, and the message does not say which squares are wrong.
 
 ![Playing the daily puzzle](images/daily-playing.png)
 
@@ -62,7 +63,7 @@ and how many are still empty. Unlike the daily, practice is not timed and checki
 ![Practice mode](images/practice.png)
 
 Your practice board is saved in your browser, so you can leave and come back. Pressing
-**New puzzle** replaces it without asking. You can create at most 30 practice puzzles per minute.
+**New puzzle** after you've typed numbers asks you to confirm before replacing it. You can create at most 30 practice puzzles per minute.
 
 ## Leaderboards
 
@@ -112,6 +113,6 @@ the puzzle, so there is nothing to look up. Times can't be edited from the brows
 - The daily puzzle always has the same difficulty (medium).
 - One ranked attempt per day: you can't restart the clock.
 - Usernames can't contain accented or non-Latin letters.
-- Tested in Chrome on macOS; other browsers and phones should work but have not been tested on real devices.
+- Tested in Chrome on macOS; the page also loads correctly in Firefox. Other browsers and real phones have not been tested.
 
 Something not working? See [TROUBLESHOOTING.md](TROUBLESHOOTING.md).

@@ -19,7 +19,7 @@ Three ways to run it, from easiest to most involved:
 
 ## 1. Download and run (recommended)
 
-1. Download `sudorank-v1.0.0-rc.1.zip` from the
+1. Download `sudorank-v1.0.0-rc.2.zip` from the
    [Releases page](https://github.com/callumcrossman03-dotcom/SudoRanked/releases) and unzip it.
 2. Start it:
    - **macOS / Linux:** in a terminal, `cd` into the unzipped folder and run `./start.sh`
@@ -72,7 +72,7 @@ elsewhere, copy `frontend/.env.example` to `frontend/.env` and edit `VITE_API_BA
 **Run the tests:**
 
 ```bash
-cd backend && pytest                  # 125 tests
+cd backend && pytest                  # 128 tests
 cd frontend && npm test && npm run lint
 ```
 

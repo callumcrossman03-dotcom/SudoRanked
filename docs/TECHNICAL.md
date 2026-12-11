@@ -123,6 +123,7 @@ Errors are JSON `{"detail": "message"}` (or a list of field problems for invalid
   no second server, and the page can have a strict content-security policy.
 - **Hash-based navigation** (`#leaderboard`) instead of a router library: five pages don't need one, and
   Back and refresh work.
+- **Practice puzzles are deleted after 30 days** (checked at most hourly, when someone creates one), so the table doesn't grow forever.
 - **Limits are in memory.** Simple and enough for one process; shared storage would be needed to scale out.
 - **Fonts and scripts are all first-party** so the app works offline and sends visitors' details nowhere.
 
@@ -137,13 +138,13 @@ Details and tests: Sprint 9 report, `qa/security_checks.py`.
 
 | What | Command | Count |
 |---|---|---|
-| Backend unit and API tests | `cd backend && pytest` | 125 (+2 for PostgreSQL only) |
-| Same on PostgreSQL | `SUDORANK_TEST_DATABASE_URL=postgresql://.../sudorank_test pytest` | 127 |
+| Backend unit and API tests | `cd backend && pytest` | 128 (+2 for PostgreSQL only) |
+| Same on PostgreSQL | `SUDORANK_TEST_DATABASE_URL=postgresql://.../sudorank_test pytest` | 130 |
 | Frontend helpers | `cd frontend && npm test` | 11 |
 | Lint | `cd frontend && npm run lint` | |
 | Server and input checks, 40 simultaneous players | `cd backend && ./venv/bin/python ../qa/api_checks.py` | 48 |
 | Security checks | `./venv/bin/python ../qa/security_checks.py` | 21 |
-| Browser workflows | `cd qa/browser && node ui.mjs` | 28 |
+| Browser workflows | `cd qa/browser && node ui.mjs` | 31 |
 | Dark mode, contrast and layout | `node theme.mjs` | 11 |
 | Release package | `qa/fresh_install_check.sh release/<zip>` | |
 
@@ -170,4 +171,4 @@ a database whose name does not contain "test".
 - Token stored in `localStorage` (readable by any script that runs on the page; the content-security policy
   and the absence of raw-HTML rendering are what protect it).
 - The daily puzzle is generated inside the first request of each day, so that visitor waits a little longer.
-- Not tested on Windows, Linux, Safari, Firefox, or Python before 3.14.
+- Tested in Chrome on macOS (and the page loads correctly in Firefox on macOS). Not tested on Windows, Linux, Safari, or Python before 3.14.
