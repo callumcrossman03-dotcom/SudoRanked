@@ -7,9 +7,8 @@ stats page with solve history and streaks. A new daily puzzle arrives at
 midnight UTC, and its numbers aren't sent until you press Start. There are light
 and dark themes.
 
-**Current version: 1.0.0-rc.2** (release candidate). See the
-[release notes](RELEASE_NOTES.md) for what works, what doesn't yet, and what has
-changed since.
+**Current version: 1.0.0.** See the [release notes](RELEASE_NOTES.md) for what it
+does, what it doesn't, and how it has changed.
 
 ## Documentation
 
@@ -27,7 +26,7 @@ changed since.
 You need [Python 3.10 or newer](https://www.python.org/downloads/) and an internet
 connection the first time (to fetch the libraries). You do not need Node.
 
-1. Download `sudorank-v1.0.0-rc.2.zip` from the [Releases page](https://github.com/callumcrossman03-dotcom/SudoRanked/releases) and unzip it.
+1. Download `sudorank-v1.0.0.zip` from the [Releases page](https://github.com/callumcrossman03-dotcom/SudoRanked/releases) and unzip it.
 2. Start it:
    - **macOS / Linux:** open a terminal in the unzipped folder and run `./start.sh`
    - **Windows:** double-click `start.bat` (not yet tested on Windows)
@@ -67,7 +66,7 @@ sudorank/
         stats.py                /api/stats/me       history, streaks, today's rank
     tests/                    pytest suite
   docs/                     user guide, installation, technical documentation, troubleshooting
-  qa/                       server and browser checks (see qa/README.md)
+  qa/                       server, browser and documentation checks (see qa/README.md)
   scripts/make_release.sh   builds the download package (release/*.zip)
   start.sh, start.bat       one-step launchers (macOS/Linux, Windows)
   frontend/                 React 19 + Vite

@@ -1,5 +1,53 @@
 # SudoRank release notes
 
+# SudoRank v1.0.0 -- first full release
+
+SudoRank is a daily competitive Sudoku: everyone gets the same puzzle each day, the server
+times the solve, and daily and all-time leaderboards rank players. It also has unranked practice
+puzzles, personal stats with streaks, and light and dark themes.
+
+## Install
+
+Download `sudorank-v1.0.0.zip` from the Releases page, unzip it, and run `./start.sh`
+(macOS and Linux) or `start.bat` (Windows). It needs Python 3.10 or newer; no Node. Full steps,
+every setting and the PostgreSQL option are in `docs/INSTALL.md`.
+
+## What is in 1.0.0
+
+- **Play:** one shared daily puzzle with a unique solution, numbers withheld until you press Start,
+  timed by the server so the browser cannot report a time; unlimited easy, medium and hard practice
+- **Compete:** daily leaderboard by solve time, all-time leaderboard by points, personal history and streaks
+- **Accounts:** sign-up, login, password change; passwords hashed with bcrypt
+- **Hosting:** one program serves the page and the API; SQLite by default, PostgreSQL optional;
+  production mode, rate limits, protective headers and a content-security policy
+- **Documentation:** user guide, installation, technical documentation and troubleshooting in `docs/`
+
+## How it was tested
+
+- 128 backend tests (130 on PostgreSQL), 11 frontend tests
+- 48 server input and load checks (SQLite and PostgreSQL), 21 security checks
+- 31 browser workflows in light mode, dark mode and on PostgreSQL; 11 layout and contrast checks
+- A fresh install of the exact zip into an empty folder, including a restart
+- Dependency audits for the web and Python libraries report nothing
+- Documentation links checked (`qa/check_docs.py`)
+
+## Known limitations
+
+- No password reset and no email of any kind
+- Anyone can create unlimited accounts
+- Login and request limits are kept in memory, so run a single server process
+- The login token is kept in the browser's local storage
+- Tested on macOS with Chrome (page load only in Firefox). Not tested on Windows (including
+  `start.bat`), Linux, Safari, real phones, or Python 3.10-3.13 (tested on 3.14)
+- No hosted public demo; it is run on your own computer or server
+
+## Changes since 1.0.0-rc.2
+
+Only the version number and documentation (a documentation link checker was added and wording
+that referred to a release candidate was removed). The program itself is unchanged from rc.2.
+
+---
+
 # SudoRank v1.0.0-rc.2 -- release candidate 2
 
 Final-polish release. Nothing major is new; it fixes rough edges found in a last round of

@@ -19,7 +19,7 @@ Three ways to run it, from easiest to most involved:
 
 ## 1. Download and run (recommended)
 
-1. Download `sudorank-v1.0.0-rc.2.zip` from the
+1. Download `sudorank-v1.0.0.zip` from the
    [Releases page](https://github.com/callumcrossman03-dotcom/SudoRanked/releases) and unzip it.
 2. Start it:
    - **macOS / Linux:** in a terminal, `cd` into the unzipped folder and run `./start.sh`

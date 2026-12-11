@@ -56,10 +56,19 @@ SUDORANK_QA_DATABASE_URL=sqlite:////full/path/to/backend/sudorank.db \
 
 Use a copy with an empty database: the tests create accounts and solve today's puzzle.
 
+## Checking the documentation
+
+```bash
+python qa/check_docs.py
+```
+
+Checks that every link and image in the README, release notes and `docs/` points at a file
+(and, for `#heading` links, a heading) that exists. It does not fetch web addresses.
+
 ## Checking a release package
 
 ```bash
-qa/fresh_install_check.sh release/sudorank-v1.0.0-rc.2.zip
+qa/fresh_install_check.sh release/sudorank-v1.0.0.zip
 ```
 
 Unzips the package into an empty temporary folder and starts it the way a new user

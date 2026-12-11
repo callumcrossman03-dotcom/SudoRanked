@@ -118,7 +118,7 @@ Errors are JSON `{"detail": "message"}` (or a list of field problems for invalid
   bcrypt's own limit, checked in bytes so accented characters can't slip past it.
 - **Usernames are restricted** to letters, numbers, `. _ -` and single spaces, because invisible and lookalike
   characters let one person imitate another on a leaderboard.
-- **PyJWT replaced python-jose** in Sprint 9 because of an unfixed advisory.
+- **PyJWT, not python-jose,** because python-jose has unfixed security advisories.
 - **One process, one address in production:** the backend serves the built page, so there is no CORS setup,
   no second server, and the page can have a strict content-security policy.
 - **Hash-based navigation** (`#leaderboard`) instead of a router library: five pages don't need one, and
@@ -132,7 +132,7 @@ Errors are JSON `{"detail": "message"}` (or a list of field problems for invalid
 Rate limits on login and practice creation; equal-time login for unknown names; request size cap (64 KB);
 `nosniff`, no-framing, no-referrer, no-store headers; content-security policy and optional HSTS for the page;
 production mode refuses a weak secret key; error replies never echo input; dependency audits clean at release.
-Details and tests: Sprint 9 report, `qa/security_checks.py`.
+Tests: `backend/tests/test_security.py` and `qa/security_checks.py`.
 
 ## Testing
 
