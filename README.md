@@ -11,6 +11,17 @@ and dark themes.
 [release notes](RELEASE_NOTES.md) for what works, what doesn't yet, and what has
 changed since.
 
+## Documentation
+
+| | |
+|---|---|
+| [User guide](docs/USER_GUIDE.md) | What the app is and how to play, with screenshots |
+| [Installation and setup](docs/INSTALL.md) | Requirements, installing, running, hosting, every setting |
+| [Technical documentation](docs/TECHNICAL.md) | Architecture, data, API, design decisions, maintenance |
+| [Troubleshooting](docs/TROUBLESHOOTING.md) | Common problems and fixes, known limitations |
+| [Release notes](RELEASE_NOTES.md) | What changed in each version |
+| [Quality checks](qa/README.md) | How the app is tested |
+
 ## Quick start (download and run)
 
 You need [Python 3.10 or newer](https://www.python.org/downloads/) and an internet
@@ -55,6 +66,7 @@ sudorank/
         practice.py             /api/practice/*     unranked puzzles
         stats.py                /api/stats/me       history, streaks, today's rank
     tests/                    pytest suite
+  docs/                     user guide, installation, technical documentation, troubleshooting
   qa/                       server and browser checks (see qa/README.md)
   scripts/make_release.sh   builds the download package (release/*.zip)
   start.sh, start.bat       one-step launchers (macOS/Linux, Windows)
